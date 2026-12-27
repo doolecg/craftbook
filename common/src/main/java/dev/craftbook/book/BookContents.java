@@ -9,7 +9,7 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -171,7 +171,7 @@ public record BookContents(int version, List<Saved> saved, List<Opened> opened, 
                 RecipeRef.STREAM_CODEC, Saved::recipe,
                 Saved::new);
 
-        public static Saved of(ItemStack item, int amount, RecipeRef recipe, HolderGetter.Provider registries) {
+        public static Saved of(ItemStack item, int amount, RecipeRef recipe, HolderLookup.Provider registries) {
             CustomData data = DataComponentPatch.CODEC
                     .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), item.getComponentsPatch())
                     .resultOrPartial(error -> CraftBook.LOGGER.warn("Part of the data of {} cannot be kept: {}", item, error))
@@ -185,7 +185,7 @@ public record BookContents(int version, List<Saved> saved, List<Opened> opened, 
         }
 
         /** One of the item. Empty when the item, or something its data needs, is not in this game. Reads the data each time. */
-        public ItemStack stack(HolderGetter.Provider registries) {
+        public ItemStack stack(HolderLookup.Provider registries) {
             return BuiltInRegistries.ITEM.get(id).flatMap(item -> DataComponentPatch.CODEC
                             .parse(registries.createSerializationContext(NbtOps.INSTANCE), data.copyTag())
                             .flatMap(patch -> ItemStack.validateStrict(new ItemStack(item, 1, patch))).result())

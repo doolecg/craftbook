@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Minecraft-26.4.1-709ee6?style=flat-square&labelColor=171619" alt="Minecraft 26.4.1">
+  <img src="https://img.shields.io/badge/Minecraft-26.3-709ee6?style=flat-square&labelColor=171619" alt="Minecraft 26.3">
   <img src="https://img.shields.io/badge/Fabric-yes-f3cd80?style=flat-square&labelColor=171619" alt="Fabric: yes">
   <img src="https://img.shields.io/badge/NeoForge-yes-f3cd80?style=flat-square&labelColor=171619" alt="NeoForge: yes">
   <img src="https://img.shields.io/badge/licence-all%20rights%20reserved-969ca6?style=flat-square&labelColor=171619" alt="Licence: all rights reserved">
@@ -110,9 +110,15 @@ You can also edit `config/craftbook.json` and restart the game. A file the mod c
 
 ## Versions
 
-| Minecraft | Fabric | NeoForge | Java |
-| --- | --- | --- | --- |
-| 26.4.1 | Yes | Yes | 25 |
+| Minecraft | Fabric | NeoForge | Java | Branch |
+| --- | --- | --- | --- | --- |
+| 26.4.1 | Yes | Yes | 25 | `main` |
+| 26.3 | Yes | Yes | 25 | `port/26.3` |
+| 26.2 | Yes | Yes | 25 | `port/26.2` |
+| 26.1.2 | Yes | Yes | 25 | `port/26.1.2` |
+| 1.21.1 | Yes | Yes | 21 | `port/1.21.1` |
+
+This branch is for 26.3. Every version has the same features. In 1.21.1 the game itself knows less about some recipes: those without a fixed result, such as dyed shulker boxes and suspicious stew, are not in the book, and a machine from another mod only shows what it makes.
 
 Fabric needs loader 0.18.4 or newer and Fabric API.
 
@@ -128,7 +134,7 @@ The recipes come from the server when you join and again after `/reload`, so rec
 
 Needs JDK 25. The mod version is set in `gradle.properties`.
 
-    git clone https://github.com/doolecg/craftbook.git
+    git clone -b port/26.3 https://github.com/doolecg/craftbook.git
     cd craftbook
     ./gradlew build
 

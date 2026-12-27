@@ -24,7 +24,7 @@ public final class LecternBookMenu extends AbstractContainerMenu {
         checkContainerSize(lectern, 1);
         this.lectern = lectern;
         // Only the button takes the book. A changed game could click the slot, and the lectern would keep the book too.
-        addSlot(new Slot(lectern, 0, 0, 0, Slot.Section.CONTAINER) {
+        addSlot(new Slot(lectern, 0, 0, 0) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
