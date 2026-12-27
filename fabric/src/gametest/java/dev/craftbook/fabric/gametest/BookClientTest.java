@@ -138,6 +138,17 @@ public final class BookClientTest implements FabricClientGameTest {
         context.waitTicks(5);
         check(saved().equals(List.of("minecraft:piston 207")), "after typing into the emptied field the book holds " + saved());
         command("clear @a dirt");
+        // A hand is never still: the mouse moves a little while the button is down.
+        click(20, 20);
+        point(486, 89);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTick();
+        point(487, 89);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTick();
+        context.getInput().typeChars("207");
+        context.waitTicks(5);
+        check(saved().equals(List.of("minecraft:piston 207")), "after a click with a shaking hand the book holds " + saved());
     }
 
     private void list() {

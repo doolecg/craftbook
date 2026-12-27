@@ -290,7 +290,7 @@ final class ListPage {
         }
         if (inside(graphics, left, top + 2, 16, 16)) {
             graphics.setTooltipForNextFrame(font, stack, graphics.mouseX(), graphics.mouseY());
-        } else if (over && !screen.readOnly()) {
+        } else if (over && !screen.readOnly() && !arrows.get(index).back.isHovered() && !arrows.get(index).next.isHovered()) {
             String text = row.line().open() ? "craftbook.join" : openAbove(row) ? "craftbook.open_above"
                     : clickable(row) ? "craftbook.break_down" : "craftbook.gather";
             graphics.setTooltipForNextFrame(font, Component.translatable(text), graphics.mouseX(), graphics.mouseY());
