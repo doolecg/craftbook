@@ -1,10 +1,10 @@
 package dev.craftbook.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
 import dev.craftbook.network.EditPayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -12,6 +12,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -141,7 +142,7 @@ public class BookScreen extends Screen {
     }
 
     void click() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
     }
 
     void unfocus() {
@@ -158,12 +159,12 @@ public class BookScreen extends Screen {
 
     /** An arrow that leads nowhere is only drawn faintly. The game's own button cannot do that. */
     void faintArrows(GuiGraphicsExtractor graphics, PageButton back, PageButton forward) {
-        if (!back.isVisible()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("widget/page_backward"),
+        if (!back.visible) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("widget/page_backward"),
                     back.getX(), back.getY(), back.getWidth(), back.getHeight(), FAINT_ARROW);
         }
-        if (!forward.isVisible()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("widget/page_forward"),
+        if (!forward.visible) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("widget/page_forward"),
                     forward.getX(), forward.getY(), forward.getWidth(), forward.getHeight(), FAINT_ARROW);
         }
     }
@@ -184,13 +185,13 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        BookGraphics book = new BookGraphics(graphics, scale);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        BookGraphics book = new BookGraphics(graphics, scale, mouseX, mouseY);
         BookPaper.draw(book, left, top);
         recipes.draw(book);
         list.draw(book);
-        super.extractRenderState(book);
-        book.extractDeferredElements();
+        super.extractRenderState(book, book.mouseX(), book.mouseY(), partialTick);
+        book.extractDeferredElements(book.mouseX(), book.mouseY(), partialTick);
     }
 
     private MouseButtonEvent inBook(MouseButtonEvent event) {
@@ -204,7 +205,7 @@ public class BookScreen extends Screen {
             unfocus();
         }
         return super.mouseClicked(here, doubleClick)
-                || here.isLeftMouse() && (recipes.clicked(here.x(), here.y()) || list.clicked(here.x(), here.y()));
+                || here.button() == InputConstants.MOUSE_BUTTON_LEFT && (recipes.clicked(here.x(), here.y()) || list.clicked(here.x(), here.y()));
     }
 
     @Override

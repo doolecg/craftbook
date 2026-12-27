@@ -1,5 +1,6 @@
 package dev.craftbook.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import dev.craftbook.core.ListPlace;
 import net.minecraft.client.Minecraft;
@@ -56,12 +57,12 @@ public final class MoveListScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // The game stays clear, to see what the list would cover.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MissingList missing = MissingList.of(CraftBookClient.offHand());
         list = missing.empty() ? MissingList.example() : missing;
         ListPlace.Box box = box();
@@ -77,16 +78,16 @@ public final class MoveListScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             graphics.fill(right - 5 + i, bottom - 3 - i, right - 4 + i, bottom - 2 - i, 0xFF141414);
         }
-        if (onHandle(graphics.mouseX(), graphics.mouseY()) || resizing) {
+        if (onHandle(mouseX, mouseY) || resizing) {
             graphics.requestCursor(CursorTypes.RESIZE_NS);
-        } else if (inside(graphics.mouseX(), graphics.mouseY()) || moving) {
+        } else if (inside(mouseX, mouseY) || moving) {
             graphics.requestCursor(CursorTypes.RESIZE_ALL);
         }
         int hint = font.width(HINT);
         int y = height - 97;
         graphics.fill((width - hint) / 2 - 6, y, (width + hint) / 2 + 6, y + 14, 0x8C000000);
         graphics.text(font, HINT, (width - hint) / 2, y + 3, 0xFFFFFFFF, true);
-        super.extractRenderState(graphics);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private boolean inside(double x, double y) {
@@ -106,7 +107,7 @@ public final class MoveListScreen extends Screen {
         if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
-        if (!event.isLeftMouse()) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
         resizing = onHandle(event.x(), event.y());

@@ -8,10 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -38,9 +37,9 @@ final class ListPage {
     /** The controls of one saved item. */
     private record Controls(StepButton less, AmountField amount, StepButton more) {
         void setVisible(boolean visible) {
-            less.setVisible(visible);
+            less.visible = visible;
             amount.setVisible(visible);
-            more.setVisible(visible);
+            more.visible = visible;
         }
     }
 
@@ -122,8 +121,8 @@ final class ListPage {
     private void update() {
         int savedPages = pages(view.saved().size(), SAVED_ROWS);
         savedPage = Math.min(savedPage, savedPages - 1);
-        savedBack.setVisible(savedPages > 1);
-        savedNext.setVisible(savedPages > 1);
+        savedBack.visible = savedPages > 1;
+        savedNext.visible = savedPages > 1;
         savedBack.active = savedPage > 0;
         savedNext.active = savedPage < savedPages - 1;
         for (int i = 0; i < SAVED_ROWS; i++) {
@@ -138,13 +137,13 @@ final class ListPage {
         }
         int pages = pages(view.totals().size(), TOTAL_ROWS);
         page = Math.min(page, pages - 1);
-        pageBack.setVisible(page > 0);
-        pageForward.setVisible(page < pages - 1);
+        pageBack.visible = page > 0;
+        pageForward.visible = page < pages - 1;
         for (int i = 0; i < TOTAL_ROWS; i++) {
             BookView.TotalRow row = totalRow(i);
             boolean choice = row != null && row.line().open() && screen.usable() && ways(row).size() > 1;
-            arrows.get(i).back.setVisible(choice);
-            arrows.get(i).next.setVisible(choice);
+            arrows.get(i).back.visible = choice;
+            arrows.get(i).next.visible = choice;
             if (choice) {
                 int left = textLeft(row) + font.width(name(row)) + 4;
                 arrows.get(i).back.setX(left);
@@ -210,7 +209,7 @@ final class ListPage {
         savedPage = pages(screen.contents().saved().size(), SAVED_ROWS) - 1;
     }
 
-    void draw(GuiGraphicsExtractor graphics) {
+    void draw(BookGraphics graphics) {
         screen.title(graphics, TITLE, x, screen.readOnly() ? BookScreen.PAGE_WIDTH : BookScreen.PAGE_WIDTH - 58);
         screen.rule(graphics, x, y + 16);
         graphics.text(font, SAVED, x, y + 20, BookScreen.PALE_INK, false);
@@ -244,7 +243,7 @@ final class ListPage {
         }
     }
 
-    private void draw(GuiGraphicsExtractor graphics, BookView.SavedRow row, int top) {
+    private void draw(BookGraphics graphics, BookView.SavedRow row, int top) {
         int width = screen.readOnly() ? 118 : 95;
         boolean gone = row.stack().isEmpty() || row.goal().missing();
         Component name = row.stack().isEmpty() ? Component.literal(row.saved().id().toString()) : row.stack().getHoverName();
@@ -266,7 +265,7 @@ final class ListPage {
         }
     }
 
-    private void draw(GuiGraphicsExtractor graphics, BookView.TotalRow row, int top, int index) {
+    private void draw(BookGraphics graphics, BookView.TotalRow row, int top, int index) {
         boolean over = inside(graphics, x - 2, top, BookScreen.PAGE_WIDTH + 4, TOTAL_PITCH - 1);
         if (over && screen.usable() && clickable(row)) {
             graphics.fill(x - 2, top, x + BookScreen.PAGE_WIDTH + 2, top + TOTAL_PITCH - 1, 0xFFEEE0C2);
@@ -286,7 +285,7 @@ final class ListPage {
         graphics.text(font, have, x + HAVE_RIGHT - font.width(have), top + 1, ink, false);
         graphics.text(font, Amounts.text(row.line().need(), row.stackSize()), textLeft(row), top + 11, BookScreen.PALE_INK, false);
         if (row.line().done()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, TICK, x + 173, top + 6, 9, 8);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, TICK, x + 173, top + 6, 9, 8);
         }
         if (inside(graphics, left, top + 2, 16, 16)) {
             graphics.setTooltipForNextFrame(font, stack, graphics.mouseX(), graphics.mouseY());
@@ -333,7 +332,7 @@ final class ListPage {
                 .anyMatch(stack -> index.makes(stack).stream().anyMatch(entry -> index.core(entry) != null));
     }
 
-    private static boolean inside(GuiGraphicsExtractor graphics, int left, int top, int width, int height) {
+    private static boolean inside(BookGraphics graphics, int left, int top, int width, int height) {
         return graphics.mouseX() >= left && graphics.mouseX() < left + width && graphics.mouseY() >= top && graphics.mouseY() < top + height;
     }
 

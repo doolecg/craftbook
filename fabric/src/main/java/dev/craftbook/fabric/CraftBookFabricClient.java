@@ -12,9 +12,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.core.Registry;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 public final class CraftBookFabricClient implements ClientModInitializer {
@@ -31,13 +29,12 @@ public final class CraftBookFabricClient implements ClientModInitializer {
                 ClientPlayNetworking.send(payload);
             }
         });
-        MenuScreens.ScreenConstructor<?, ?> lectern = LecternBookScreen.CONSTRUCTOR;
-        Registry.register(BuiltInClientRegistries.MENU_SCREEN, ModContent.LECTERN_ID, lectern);
+        MenuScreens.register(ModContent.lecternMenu(), LecternBookScreen.CONSTRUCTOR);
         ClientPlayNetworking.registerGlobalReceiver(RecipesPayload.TYPE,
                 (message, context) -> RecipeIndex.accept(message, context.player().registryAccess()));
         // A lost connection is noticed on the network thread.
         ClientPlayConnectionEvents.DISCONNECT.register((connection, client) -> client.execute(RecipeIndex::clear));
         ClientTickEvents.END_CLIENT_TICK.register(CraftBookClient::tick);
-        HudElementRegistry.addLast(CraftBook.id("list"), graphics -> CraftBookClient.drawHud(graphics));
+        HudElementRegistry.addLast(CraftBook.id("list"), (graphics, delta) -> CraftBookClient.drawHud(graphics));
     }
 }

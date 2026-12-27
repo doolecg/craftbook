@@ -3,11 +3,11 @@ package dev.craftbook.client;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.core.HolderSet;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
@@ -28,18 +28,16 @@ record Shown(List<ItemStack> stacks, @Nullable Component group) {
         return new Shown(stacks, stacks.size() > 1 && slot instanceof SlotDisplay.TagSlotDisplay tag ? name(tag.tag()) : null);
     }
 
-    private static @Nullable Component name(HolderSet<?> set) {
-        return set.unwrapKey().map(tag -> {
-            Identifier id = tag.location();
-            String path = id.getPath().replace('/', '.');
-            // Ours for the game's own groups, then the names mods agreed on.
-            for (String key : List.of("craftbook.group." + id.getNamespace() + "." + path, "tag.item." + id.getNamespace() + "." + path)) {
-                if (Language.getInstance().has(key)) {
-                    return Component.translatable(key);
-                }
+    private static @Nullable Component name(TagKey<?> tag) {
+        Identifier id = tag.location();
+        String path = id.getPath().replace('/', '.');
+        // Ours for the game's own groups, then the names mods agreed on.
+        for (String key : List.of("craftbook.group." + id.getNamespace() + "." + path, "tag.item." + id.getNamespace() + "." + path)) {
+            if (Language.getInstance().has(key)) {
+                return Component.translatable(key);
             }
-            return null;
-        }).orElse(null);
+        }
+        return null;
     }
 
     ItemStack now() {

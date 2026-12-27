@@ -45,7 +45,7 @@ public final class RecipeIndex {
     private final List<ItemStack> items;
 
     private RecipeIndex(List<RecipeEntry> entries, RegistryAccess registries) {
-        context = ContextMap.builder().set(SlotDisplayContext.REGISTRIES, registries).buildAndValidate(SlotDisplayContext.CONTEXT);
+        context = new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries).create(SlotDisplayContext.CONTEXT);
         List<ItemStack> found = new ArrayList<>();
         for (RecipeEntry entry : entries.stream().sorted(ORDER).toList()) {
             try {

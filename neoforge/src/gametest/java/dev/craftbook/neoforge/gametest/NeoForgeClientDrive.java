@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Queue;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -107,7 +108,8 @@ public final class NeoForgeClientDrive {
                 .createScreen(ModList.get().getModContainerById(CraftBook.MOD_ID).orElseThrow(), null)));
         then(5, () -> picture("neoforge-3-settings"));
         then(3, () -> Minecraft.getInstance().gui.setScreen(new MoveListScreen(null)));
-        then(3, () -> Minecraft.getInstance().mouseHandler.onScroll(Minecraft.getInstance().getWindow().handle(), 0, -1));
+        then(3, () -> mouse("onScroll", new Class<?>[] {long.class, double.class, double.class},
+                Minecraft.getInstance().getWindow().handle(), 0.0, -1.0));
         then(5, () -> picture("neoforge-4-moving"));
         then(5, this::escape);
         then(20, () -> {
@@ -203,7 +205,8 @@ public final class NeoForgeClientDrive {
     /** In GUI pixels of the approved pictures. */
     private static void point(int x, int y) {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.mouseHandler.onMove(minecraft.getWindow().handle(), (x + 0.5) * GUI_SCALE, (y + 0.5) * GUI_SCALE, 0, 0);
+        mouse("onMove", new Class<?>[] {long.class, double.class, double.class},
+                minecraft.getWindow().handle(), (x + 0.5) * GUI_SCALE, (y + 0.5) * GUI_SCALE);
     }
 
     private void click(int x, int y) {
@@ -211,9 +214,21 @@ public final class NeoForgeClientDrive {
             point(x, y);
             for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
                 Minecraft minecraft = Minecraft.getInstance();
-                minecraft.mouseHandler.onButton(minecraft.getWindow().handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), action);
+                mouse("onButton", new Class<?>[] {long.class, MouseButtonInfo.class, int.class},
+                        minecraft.getWindow().handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), action);
             }
         });
+    }
+
+    /** What the window calls. These methods are private in this version of the game. */
+    private static void mouse(String name, Class<?>[] types, Object... values) {
+        try {
+            var method = MouseHandler.class.getDeclaredMethod(name, types);
+            method.setAccessible(true);
+            method.invoke(Minecraft.getInstance().mouseHandler, values);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Runs the action, then waits before the next one. */
