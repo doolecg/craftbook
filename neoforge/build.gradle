@@ -1,0 +1,78 @@
+apply plugin: 'net.neoforged.moddev'
+
+sourceSets.main {
+    java.srcDirs '../core/src/main/java', '../common/src/main/java'
+    resources.srcDirs '../common/src/main/resources'
+}
+
+sourceSets {
+    // The in-game tests. They are never part of the released jar.
+    gametest {
+        java.srcDirs '../common/src/gametest/java'
+        resources.srcDirs '../common/src/gametest/resources'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    addModdingDependenciesTo(sourceSets.gametest)
+    mods {
+        craftbook { sourceSet sourceSets.main }
+        craftbook_test { sourceSet sourceSets.gametest }
+    }
+    runs {
+        client {
+            client()
+            loadedMods = [mods.craftbook]
+            programArguments.addAll '--width', '1920', '--height', '1080'
+        }
+        server {
+            server()
+            loadedMods = [mods.craftbook]
+            programArgument '--nogui'
+        }
+        // Plays the mod in a real client on its own. Needs a flat world in run/drive/saves/drive.
+        clientDrive {
+            client()
+            gameDirectory = file('run/drive')
+            sourceSet = sourceSets.gametest
+            systemProperty 'craftbook.drive', 'true'
+            programArguments.addAll '--width', '1920', '--height', '1080', '--quickPlaySingleplayer', 'drive'
+            loadedMods = [mods.craftbook, mods.craftbook_test]
+        }
+        // The same on a server that is already running: -Pserver=localhost:25565
+        clientJoin {
+            client()
+            gameDirectory = file('run/join')
+            sourceSet = sourceSets.gametest
+            systemProperty 'craftbook.drive', 'join'
+            programArguments.addAll '--width', '1920', '--height', '1080', '--quickPlayMultiplayer', findProperty('server') ?: 'localhost:25565'
+            loadedMods = [mods.craftbook, mods.craftbook_test]
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('run/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'craftbook_test'
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.craftbook, mods.craftbook_test]
+        }
+    }
+}
+
+processResources {
+    def values = [mod_id: mod_id, version: mod_version, minecraft_version: minecraft_version]
+    inputs.properties values
+    filesMatching('META-INF/neoforge.mods.toml') { expand values }
+}
+
+// Without this the server console ignores what is typed, "stop" included.
+tasks.matching { it.name == 'runServer' }.configureEach {
+    standardInput = System.in
+}
+
+jar {
+    archiveClassifier = 'neoforge'
+    from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
+}
