@@ -76,3 +76,9 @@ jar {
     archiveClassifier = 'neoforge'
     from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
 }
+
+// Scripts that are only on the owner's computer.
+def local = rootProject.file('tools/promo/promo.gradle')
+if (local.exists()) {
+    apply from: local
+}

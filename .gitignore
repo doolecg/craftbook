@@ -11,7 +11,8 @@ bin/
 
 # Only on the owner's computer: mockups with game files, planning notes, scripts.
 /concepts/
-/docs/
+/docs/*
+!/docs/images/
 /tools/
 .superpowers/
 .claude/
