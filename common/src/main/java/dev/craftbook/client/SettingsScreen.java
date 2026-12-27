@@ -10,6 +10,9 @@ import net.minecraft.network.chat.Component;
 
 /** The settings, opened from the list of mods. They apply at once and are saved when the screen closes. */
 public final class SettingsScreen extends OptionsSubScreen {
+    /** As wide as a big option, and as two small ones with the gap between them. */
+    private static final int ROW_WIDTH = 310;
+
     public SettingsScreen(Screen parent) {
         super(parent, Minecraft.getInstance().options, Component.translatable("craftbook.settings"));
     }
@@ -20,11 +23,11 @@ public final class SettingsScreen extends OptionsSubScreen {
         list.addBig(OptionInstance.createBoolean("craftbook.settings.list",
                 OptionInstance.cachedConstantTooltip(Component.translatable("craftbook.settings.list.tooltip")),
                 config.list(), config::setList));
-        Button move = Button.builder(Component.translatable("craftbook.move"), button -> minecraft.gui.setScreen(new MoveListScreen(this)))
-                .width(Button.BIG_WIDTH).build();
+        Button move = Button.builder(Component.translatable("craftbook.move"), button -> minecraft.setScreen(new MoveListScreen(this)))
+                .width(ROW_WIDTH).build();
         // Without a world there are no items yet, and nothing to put the list on.
         move.active = minecraft.level != null;
-        list.addBig(move);
+        list.addSmall(move, null);
     }
 
     @Override

@@ -12,12 +12,16 @@ final class BookGraphics extends GuiGraphicsExtractor {
     private final GuiGraphicsExtractor outer;
     /** Still 0 while the constructor of the game runs, which asks for the size of the window. */
     private final float scale;
+    private final int mouseX;
+    private final int mouseY;
 
-    BookGraphics(GuiGraphicsExtractor outer, float scale) {
-        super(Minecraft.getInstance(), Minecraft.getInstance().gameRenderer.gameRenderState().guiRenderState,
-                (int) Math.floor(outer.mouseX() / scale), (int) Math.floor(outer.mouseY() / scale));
+    BookGraphics(GuiGraphicsExtractor outer, float scale, int mouseX, int mouseY) {
+        super(Minecraft.getInstance(), Minecraft.getInstance().gameRenderer.getGameRenderState().guiRenderState,
+                (int) Math.floor(mouseX / scale), (int) Math.floor(mouseY / scale));
         this.outer = outer;
         this.scale = scale;
+        this.mouseX = (int) Math.floor(mouseX / scale);
+        this.mouseY = (int) Math.floor(mouseY / scale);
         pose().scale(scale, scale);
     }
 
@@ -26,6 +30,14 @@ final class BookGraphics extends GuiGraphicsExtractor {
         var window = Minecraft.getInstance().getWindow();
         int pixels = Math.min(window.getWidth() / width, window.getHeight() / height);
         return (float) Math.clamp(pixels, 1, window.getGuiScale()) / window.getGuiScale();
+    }
+
+    int mouseX() {
+        return mouseX;
+    }
+
+    int mouseY() {
+        return mouseY;
     }
 
     @Override

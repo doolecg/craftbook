@@ -10,11 +10,10 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextMap;
@@ -217,26 +216,26 @@ final class RecipePage {
     private void update() {
         boolean recipe = chosen != null;
         boolean list = recipe && !screen.readOnly();
-        less.setVisible(list);
+        less.visible = list;
         amount.setVisible(list);
-        more.setVisible(list);
-        add.setVisible(list);
+        more.visible = list;
+        add.visible = list;
         // A machine from another mod may only say what it makes.
         add.active = recipe && !ways.isEmpty() && RecipeIndex.current().core(ways.get(way)) != null && screen.usable();
-        back.setVisible(recipe);
-        wayBack.setVisible(ways.size() > 1);
-        wayForward.setVisible(ways.size() > 1);
-        pageBack.setVisible(first > 0);
-        pageForward.setVisible(first < lastPageStart());
+        back.visible = recipe;
+        wayBack.visible = ways.size() > 1;
+        wayForward.visible = ways.size() > 1;
+        pageBack.visible = first > 0;
+        pageForward.visible = first < lastPageStart();
     }
 
-    void draw(GuiGraphicsExtractor graphics) {
+    void draw(BookGraphics graphics) {
         spots.clear();
         screen.title(graphics, TITLE, x, BookScreen.PAGE_WIDTH);
         screen.rule(graphics, x, y + 16);
-        graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace(search.isFocused()
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(search.isFocused()
                 ? "widget/text_field_highlighted" : "widget/text_field"), x, y + 22, BookScreen.PAGE_WIDTH, 16);
-        graphics.blitSprite(GuiPipeline.TEXTURED, SEARCH, x + 3, y + 24, 12, 12);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SEARCH, x + 3, y + 24, 12, 12);
         ItemStack hovered = results(graphics);
         if (chosen != null) {
             ItemStack inRecipe = recipe(graphics);
@@ -252,7 +251,7 @@ final class RecipePage {
         }
     }
 
-    private ItemStack results(GuiGraphicsExtractor graphics) {
+    private ItemStack results(BookGraphics graphics) {
         ItemStack hovered = ItemStack.EMPTY;
         int end = Math.min(found.size(), first + pageSize());
         for (int i = first; i < end; i++) {
@@ -261,7 +260,7 @@ final class RecipePage {
             ItemStack stack = found.get(i);
             Spot spot = new Spot(left, top, RESULT_SIZE, stack);
             spots.add(spot);
-            graphics.blitSprite(GuiPipeline.TEXTURED, RESULT, left, top, RESULT_SIZE, RESULT_SIZE);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, RESULT, left, top, RESULT_SIZE, RESULT_SIZE);
             graphics.item(stack, left + 4, top + 4);
             boolean over = spot.contains(graphics.mouseX(), graphics.mouseY());
             if (over || chosen != null && ItemStack.isSameItemSameComponents(chosen, stack)) {
@@ -281,7 +280,7 @@ final class RecipePage {
         return hovered;
     }
 
-    private ItemStack recipe(GuiGraphicsExtractor graphics) {
+    private ItemStack recipe(BookGraphics graphics) {
         screen.rule(graphics, x, y + 75);
         String number = way + 1 + "/" + ways.size();
         int numberRight = x + BookScreen.PAGE_WIDTH - (ways.size() > 1 ? 11 : 0);
@@ -301,7 +300,7 @@ final class RecipePage {
         }
         arrow(graphics, x + 94, y + 117);
         ItemStack made = made(entry, context);
-        graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, x + 126, y + 112, 26, 26);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, x + 126, y + 112, 26, 26);
         graphics.item(made, x + 131, y + 117);
         if (new Spot(x + 126, y + 112, 26, made).contains(graphics.mouseX(), graphics.mouseY())) {
             hovered = made;
@@ -316,7 +315,7 @@ final class RecipePage {
     }
 
     /** In their places for a crafting table, otherwise one after the other. */
-    private ItemStack ingredients(GuiGraphicsExtractor graphics, RecipeDisplay display, ContextMap context) {
+    private ItemStack ingredients(BookGraphics graphics, RecipeDisplay display, ContextMap context) {
         var slots = BookList.slots(display);
         int left = x + 30;
         int top = y + 98;
@@ -332,7 +331,7 @@ final class RecipePage {
         for (int cell = 0; cell < cells; cell++) {
             int cellX = left + (single ? SLOT_SIZE : cell % GRID * SLOT_SIZE);
             int cellY = top + (single ? SLOT_SIZE : cell / GRID * SLOT_SIZE);
-            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, cellX, cellY, SLOT_SIZE, SLOT_SIZE);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, cellX, cellY, SLOT_SIZE, SLOT_SIZE);
             int index = shaped ? cell % GRID < columns ? cell / GRID * columns + cell % GRID : -1 : cell;
             if (index < 0 || index >= slots.size()) {
                 continue;
@@ -350,7 +349,7 @@ final class RecipePage {
     }
 
     /** A recipe for a larger table of another mod does not fit on the page, so it shows how many of each. */
-    private ItemStack amounts(GuiGraphicsExtractor graphics, RecipeDisplay display, ContextMap context) {
+    private ItemStack amounts(BookGraphics graphics, RecipeDisplay display, ContextMap context) {
         record Pile(ItemStack stack, int count) {
         }
         List<Pile> piles = new ArrayList<>();
@@ -375,7 +374,7 @@ final class RecipePage {
             int left = x + i % WIDE_COLUMNS * SLOT_SIZE;
             int top = y + 98 + i / WIDE_COLUMNS * SLOT_SIZE;
             Pile pile = piles.get(i);
-            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, left, top, SLOT_SIZE, SLOT_SIZE);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, left, top, SLOT_SIZE, SLOT_SIZE);
             graphics.item(pile.stack, left + 1, top + 1);
             graphics.itemDecorations(font, pile.stack, left + 1, top + 1, pile.count > 1 ? String.valueOf(pile.count) : null);
             if (spot(graphics, left, top, SLOT_SIZE, pile.stack)) {
@@ -386,7 +385,7 @@ final class RecipePage {
     }
 
     /** Remembers the place for clicks and marks it under the mouse. */
-    private boolean spot(GuiGraphicsExtractor graphics, int left, int top, int size, ItemStack stack) {
+    private boolean spot(BookGraphics graphics, int left, int top, int size, ItemStack stack) {
         Spot spot = new Spot(left, top, size, stack);
         spots.add(spot);
         if (!spot.contains(graphics.mouseX(), graphics.mouseY())) {
@@ -397,7 +396,7 @@ final class RecipePage {
         return true;
     }
 
-    private static void arrow(GuiGraphicsExtractor graphics, int left, int top) {
+    private static void arrow(BookGraphics graphics, int left, int top) {
         int color = 0xFF8D7356;
         graphics.fill(left, top + 6, left + 14, top + 9, color);
         for (int i = 0; i < 8; i++) {

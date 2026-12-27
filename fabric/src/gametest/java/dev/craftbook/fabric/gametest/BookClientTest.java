@@ -369,7 +369,7 @@ public final class BookClientTest implements FabricClientGameTest {
 
     /** Without the notes about new recipes, which cover the book. */
     private void picture(String name) {
-        context.runOnClient(minecraft -> minecraft.gui.toastManager().clear());
+        context.runOnClient(minecraft -> minecraft.getToastManager().clear());
         context.takeScreenshot(name);
     }
 
@@ -393,9 +393,9 @@ public final class BookClientTest implements FabricClientGameTest {
         if (address == null) {
             return;
         }
-        context.runOnClient(minecraft -> ConnectScreen.startConnecting(minecraft.gui.screen(), minecraft, ServerAddress.parseString(address),
+        context.runOnClient(minecraft -> ConnectScreen.startConnecting(minecraft.screen, minecraft, ServerAddress.parseString(address),
                 new ServerData("Plain", address, ServerData.Type.OTHER), false, null));
-        context.waitFor(minecraft -> minecraft.player != null && minecraft.gui.screen() == null, 600);
+        context.waitFor(minecraft -> minecraft.player != null && minecraft.screen == null, 600);
         context.waitTicks(40);
         picture("12-plain-server");
         check(context.computeOnClient(minecraft -> minecraft.player != null && RecipeIndex.current().items().isEmpty()), "the client lost the plain server");
@@ -450,7 +450,7 @@ public final class BookClientTest implements FabricClientGameTest {
     }
 
     private Screen screen() {
-        return context.computeOnClient(minecraft -> minecraft.gui.screen());
+        return context.computeOnClient(minecraft -> minecraft.screen);
     }
 
     private <T> T onServer(Function<ServerPlayer, T> question) {

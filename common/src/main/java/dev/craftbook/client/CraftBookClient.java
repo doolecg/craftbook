@@ -44,7 +44,7 @@ public final class CraftBookClient {
         CraftBookItem.opener = (stack, hand) -> {
             Minecraft minecraft = Minecraft.getInstance();
             int slot = hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : minecraft.player.getInventory().getSelectedSlot();
-            minecraft.gui.setScreen(new BookScreen(slot, contents(stack)));
+            minecraft.setScreen(new BookScreen(slot, contents(stack)));
         };
     }
 
@@ -90,7 +90,7 @@ public final class CraftBookClient {
     public static void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         // On NeoForge this is called even when the player hides everything.
-        if (!minecraft.gui.hud.isHidden() && minecraft.gui.screen() == null && !minecraft.getDebugOverlay().showDebugScreen()) {
+        if (!minecraft.options.hideGui && minecraft.screen == null && !minecraft.getDebugOverlay().showDebugScreen()) {
             MissingList list = MissingList.of(view);
             if (!list.empty()) {
                 list.draw(graphics, list.box(graphics, config().listPlace()));
