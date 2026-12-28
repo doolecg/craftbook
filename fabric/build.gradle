@@ -86,5 +86,5 @@ remapJar {
 
 jar {
     archiveClassifier = 'fabric-dev'
-    from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
+    from('../LICENSE') { rename { 'LICENSE_doolemc_craftbook.txt' } }
 }

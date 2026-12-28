@@ -91,7 +91,7 @@ tasks.matching { it.name == 'runServer' }.configureEach {
 
 jar {
     archiveClassifier = 'neoforge'
-    from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
+    from('../LICENSE') { rename { 'LICENSE_doolemc_craftbook.txt' } }
 }
 
 // Scripts that are only on the owner's computer.
