@@ -43,9 +43,15 @@ Big builds start with sums: how many logs for 207 pistons, 64 lecterns and 20 ho
 
 ### Look up any recipe
 
-Leaf through the tabs of the creative menu, those of your other mods included, or type a name. Click an ingredient to see how that is made, and **Back** to return.
+Type a name and click an ingredient to see how that is made. **Back** takes you to where you were.
 
 <img src="docs/images/search.gif" alt="Looking up a piston, then the iron ingot in it" width="100%">
+
+### Browse by tab
+
+The tabs of the creative menu are on top of the book, those of your other mods included. Leaf through them when you don't know the name.
+
+<img src="docs/images/tabs.gif" alt="Leafing through the tabs of the book and picking a redstone repeater" width="100%">
 
 ### Say how many you want
 
@@ -63,7 +69,7 @@ Click a line to see what it is made of. The small arrows choose another recipe, 
 
 It is there as long as the book is on you: in a hand, in the inventory, in a bundle or shulker box, in a backpack or in a slot for accessories. What you have gathered gets a tick, and a note in the corner says so. The tick stays when you put the items away.
 
-<img src="docs/images/collect.gif" alt="The list gets shorter as two barrels are emptied" width="100%">
+<img src="docs/images/collect.gif" alt="Items get a tick on the list and a note in the corner as two barrels are emptied" width="100%">
 
 ### Put it where you like
 
@@ -74,6 +80,8 @@ Press **Move list**, drag the list to its place and scroll to make it smaller or
 ### More than one list
 
 Press **+** above the right page for another list and give it a name. **Set active** puts that one on your screen.
+
+<img src="docs/images/lists.gif" alt="A second list for a beacon is named and set active" width="100%">
 
 ### Share it on a lectern
 
