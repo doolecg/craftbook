@@ -133,7 +133,7 @@ You can also edit `config/craftbook.json` and restart the game. A file the mod c
 
 | Minecraft | Fabric | NeoForge | Java | Branch |
 | --- | --- | --- | --- | --- |
-| 26.4.1 | Yes | Yes | 25 | `main` |
+| 26.4.1 | Yes | Yes | 25 | `port/26.4.1` |
 | 26.3 | Yes | Yes | 25 | `port/26.3` |
 | 26.2 | Yes | Yes | 25 | `port/26.2` |
 | 26.1.2 | Yes | Yes | 25 | `port/26.1.2` |
