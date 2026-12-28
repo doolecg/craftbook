@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.craftbook.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["LecternBlockEntityMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
