@@ -256,4 +256,24 @@ public final class FabricGameTests {
     public void recipe_with_a_faulty_ingredient_is_left_out(GameTestHelper helper) {
         run("recipe_with_a_faulty_ingredient_is_left_out", helper);
     }
+
+    @GameTest(structure = EMPTY, maxTicks = CraftBookGameTests.MAX_TICKS)
+    public void carried_off_hand_then_main_hand_then_the_rest(GameTestHelper helper) {
+        run("carried_off_hand_then_main_hand_then_the_rest", helper);
+    }
+
+    @GameTest(structure = EMPTY, maxTicks = CraftBookGameTests.MAX_TICKS)
+    public void carried_in_a_bag_and_in_a_bag_in_it(GameTestHelper helper) {
+        run("carried_in_a_bag_and_in_a_bag_in_it", helper);
+    }
+
+    @GameTest(structure = EMPTY, maxTicks = CraftBookGameTests.MAX_TICKS)
+    public void a_book_from_before_has_one_list(GameTestHelper helper) {
+        run("a_book_from_before_has_one_list", helper);
+    }
+
+    @GameTest(structure = EMPTY, maxTicks = CraftBookGameTests.MAX_TICKS)
+    public void lists_are_added_activated_and_deleted(GameTestHelper helper) {
+        run("lists_are_added_activated_and_deleted", helper);
+    }
 }

@@ -12,7 +12,7 @@ public final class BookEdits {
     private BookEdits() {
     }
 
-    /** Puts the new list in the book, or changes nothing and returns false when the client may not ask for this. */
+    /** Puts the new lists in the book, or changes nothing and returns false when the client may not ask for this. */
     public static boolean apply(ServerPlayer player, EditPayload edit) {
         if (!Inventory.isHotbarSlot(edit.slot()) && edit.slot() != Inventory.SLOT_OFFHAND) {
             return false;

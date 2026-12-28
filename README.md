@@ -33,7 +33,7 @@ Big builds start with sums: how many logs for 207 pistons, 64 lecterns and 20 ho
 
 1. Craft a CraftBook from a book, a crafting table and an ink sac, in any order.
 2. Open it, search for an item, type how many you want and press **Add to list**.
-3. Put the book in your off hand. What is still missing stays on your screen while you collect it.
+3. Carry the book with you. The list stays on your screen while you collect things, and ticks off what you have. Press **N** to hide or show it.
 
 ## Video
 
@@ -43,7 +43,7 @@ Big builds start with sums: how many logs for 207 pistons, 64 lecterns and 20 ho
 
 ### Look up any recipe
 
-Type a name on the left page. Click an ingredient to see how that is made, and **Back** to return.
+Leaf through the tabs of the creative menu, those of your other mods included, or type a name. Click an ingredient to see how that is made, and **Back** to return.
 
 <img src="docs/images/search.gif" alt="Looking up a piston, then the iron ingot in it" width="100%">
 
@@ -61,7 +61,7 @@ Click a line to see what it is made of. The small arrows choose another recipe, 
 
 ### The list on your screen
 
-Hold the book in your off hand. The list shows what is still missing and gets shorter as you pick things up.
+It is there as long as the book is on you: in a hand, in the inventory, in a bundle or shulker box, in a backpack or in a slot for accessories. What you have gathered gets a tick, and a note in the corner says so. The tick stays when you put the items away.
 
 <img src="docs/images/collect.gif" alt="The list gets shorter as two barrels are emptied" width="100%">
 
@@ -70,6 +70,10 @@ Hold the book in your off hand. The list shows what is still missing and gets sh
 Press **Move list**, drag the list to its place and scroll to make it smaller or larger.
 
 <img src="docs/images/move.gif" alt="The list dragged into another corner and made smaller" width="100%">
+
+### More than one list
+
+Press **+** above the right page for another list and give it a name. **Set active** puts that one on your screen.
 
 ### Share it on a lectern
 
@@ -82,10 +86,16 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 | | |
 | --- | --- |
 | Right-click with the book | Opens it. |
+| **N** | Shows or hides the list on your screen. You can choose another key in the controls of the game. |
+| Click a tab on the left | Shows the things on that tab of the creative menu. |
+| Click a tab on the right | Shows that list. **+** makes a new one. |
+| **Set active** | Puts this list on your screen. |
+| Shift and right-click a tab on the right | Deletes that list. |
 | Click an item or an ingredient | Shows its recipe. |
 | `-` and `+` | One less or one more. With Shift a whole stack. |
 | `-` at 1 | Takes the item off the list. |
 | Click a line under Total | Breaks it down, or joins it again. |
+| Right-click a line under Total | Ticks it off, or takes the tick away. |
 | `<` and `>` | Another recipe for the same thing. |
 | Mouse wheel | Turns the page under the cursor. |
 | **Move list** | Moves the list on your screen and changes its size. |
@@ -93,23 +103,29 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 
 ## Good to know
 
-- Amounts go up to 99999, and a book holds up to 100 items.
-- A line with a tick is done. It then shows everything you carry, which can be more than you need.
-- The count is of what you carry: hotbar, inventory, armour and off hand. Chests are not counted.
+- Amounts go up to 99999. A book holds up to 7 lists of up to 100 items each.
+- Search works like in the creative menu, tags such as `#planks` included. `@create` shows everything of a mod.
+- The tabs only show things that have a recipe.
+- A tick stays until the list asks for more of that item. Ticks are yours alone: they are kept on your computer and not in the book, so other people who read it do not see them.
+- The count is of what you carry: hotbar, inventory, armour and off hand. Chests, backpacks and other bags are not counted.
 - A part that is made several at a time, such as planks, is rounded up to whole crafts, once for everything on the list together.
 - Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing recipes are shown. Brewing is not, because the game does not pass those recipes on.
 - A machine from another mod appears if its mod shares the recipe with the game's own recipe book. Some share only what comes out. Those can be looked at, but not added to the list.
+- Slots of Curios and Trinkets are looked at, and the bags of mods that let other mods see what is inside. Tested with Sophisticated Backpacks and Traveler's Backpack. A bag inside a bag is looked at too, a third one inside that is not.
+- If you carry several books, the one in your off hand counts first, then the one in your main hand, then the rest.
 - If a mod is removed, its items stay in the book in grey and come back with the mod.
 
 ## Settings
 
 Open CraftBook in the list of mods and press Config. On Fabric that needs Mod Menu.
 
-You can also edit `config/craftbook.json` and restart the game. A file the mod cannot read is left alone and the defaults are used. If you then save from the game, the old file is kept as `craftbook.json.broken`.
+You can also edit `config/craftbook.json` and restart the game. A file the mod cannot read is left alone and the defaults are used. If you then save from the game, the old file is kept as `craftbook.json.broken`. Your ticks are in `config/craftbook-ticks.json`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `list` | `true` | The list on your screen while the book is in your off hand. |
+| `list` | `true` | The list on your screen while you carry the book. The key **N** changes this too. |
+| `ticks` | `true` | Gathered items stay on that list with a tick. With `false` they disappear from it. |
+| `toasts` | `true` | A note in the corner when an item is gathered and when the list is complete. |
 | `listX`, `listY` | `1.0`, `0.4` | Where it is, from 0 (left, top) to 1 (right, bottom). |
 | `listSize` | `100` | Its size in per cent, from 30 to 200. |
 
@@ -117,7 +133,7 @@ You can also edit `config/craftbook.json` and restart the game. A file the mod c
 
 | Minecraft | Fabric | NeoForge | Java | Branch |
 | --- | --- | --- | --- | --- |
-| 26.4.1 | Yes | Yes | 25 | `main` |
+| 26.4.1 | Yes | Yes | 25 | `port/26.4.1` |
 | 26.3 | Yes | Yes | 25 | `port/26.3` |
 | 26.2 | Yes | Yes | 25 | `port/26.2` |
 | 26.1.2 | Yes | Yes | 25 | `port/26.1.2` |
@@ -131,7 +147,7 @@ Fabric needs loader 0.18.4 or newer and Fabric API.
 
 You may put the unmodified mod in any modpack.
 
-The mod adds an item, so a server that has it needs it on every client as well. You can join servers without it; there are no books there.
+The mod adds an item, so a server that has it needs it on every client as well, in the same version. You can join servers without it; there are no books there.
 
 The recipes come from the server when you join and again after `/reload`, so recipes changed by a data pack are right in the book too.
 

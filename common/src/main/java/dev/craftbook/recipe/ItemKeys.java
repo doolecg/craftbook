@@ -1,5 +1,6 @@
 package dev.craftbook.recipe;
 
+import com.google.common.collect.MapMaker;
 import com.google.common.hash.HashCode;
 import com.google.common.hash.Hashing;
 import java.util.HashMap;
@@ -17,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 public final class ItemKeys {
     private static final char COMPONENTS = '#';
     private static final HashOps HASH = new HashOps(Hashing.murmur3_128());
+    /** For data of a mod that leads back to itself and so never ends. Trying each time would be slow. */
+    private static final Map<Object, HashCode> ENDLESS = new MapMaker().weakKeys().makeMap();
 
     private ItemKeys() {
     }
@@ -56,6 +59,24 @@ public final class ItemKeys {
      * tells them apart just as well, but only until the game is closed.
      */
     private static HashCode hash(TypedDataComponent<?> component) {
-        return component.encodeValue(HASH).result().orElseGet(() -> HASH.createInt(component.value().hashCode()));
+        HashCode endless = ENDLESS.get(component.value());
+        if (endless != null) {
+            return endless;
+        }
+        try {
+            return component.encodeValue(HASH).result().orElseGet(() -> HASH.createInt(component.value().hashCode()));
+        } catch (StackOverflowError e) {
+            HashCode own = HASH.createInt(ownHash(component.value()));
+            ENDLESS.put(component.value(), own);
+            return own;
+        }
+    }
+
+    private static int ownHash(Object value) {
+        try {
+            return value.hashCode();
+        } catch (StackOverflowError e) {
+            return 0;
+        }
     }
 }
