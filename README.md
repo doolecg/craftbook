@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=Y-W61MCLMjA">Video</a> |
   <a href="#quick-start">Quick start</a> |
   <a href="#features">Features</a> |
   <a href="#good-to-know">Good to know</a> |
@@ -33,6 +34,10 @@ Big builds start with sums: how many logs for 207 pistons, 64 lecterns and 20 ho
 1. Craft a CraftBook from a book, a crafting table and an ink sac, in any order.
 2. Open it, search for an item, type how many you want and press **Add to list**.
 3. Put the book in your off hand. What is still missing stays on your screen while you collect it.
+
+## Video
+
+<a href="https://www.youtube.com/watch?v=Y-W61MCLMjA"><img src="https://i.ytimg.com/vi/Y-W61MCLMjA/maxresdefault.jpg" alt="Watch CraftBook on YouTube" width="100%"></a>
 
 ## Features
 
