@@ -1,26 +1,26 @@
 package dev.craftbook.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
 import dev.craftbook.network.EditPayload;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import org.jspecify.annotations.Nullable;
 
 /** The open book: recipes on the left page, the shopping list on the right one. */
@@ -53,6 +53,8 @@ public class BookScreen extends Screen {
         this.slot = slot;
         this.contents = contents;
         this.readOnly = readOnly;
+        // The field of the game is only filled in when the screen opens.
+        Font font = Minecraft.getInstance().font;
         recipes = new RecipePage(this, font);
         list = new ListPage(this, font);
     }
@@ -119,10 +121,6 @@ public class BookScreen extends Screen {
         return minecraft.level.registryAccess();
     }
 
-    ContextMap context() {
-        return SlotDisplayContext.fromLevel(minecraft.level);
-    }
-
     /** One more, or a whole stack with Shift. */
     int raised(int amount, @Nullable ItemStack stack) {
         return Math.min(BookContents.MAX_AMOUNT, amount + step(stack));
@@ -133,39 +131,43 @@ public class BookScreen extends Screen {
     }
 
     private int step(@Nullable ItemStack stack) {
-        return minecraft.hasShiftDown() && stack != null && !stack.isEmpty() ? stack.getMaxStackSize() : 1;
+        return hasShiftDown() && stack != null && !stack.isEmpty() ? stack.getMaxStackSize() : 1;
     }
 
     void moveList() {
-        minecraft.gui.setScreen(new MoveListScreen(this));
+        minecraft.setScreen(new MoveListScreen(this));
     }
 
     void click() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
     }
 
     void unfocus() {
         setFocused(null);
     }
 
-    void title(GuiGraphicsExtractor graphics, Component title, int x, int width) {
-        graphics.text(font, title, x + (width - font.width(title)) / 2, top + 16, INK, false);
+    void title(GuiGraphics graphics, Component title, int x, int width) {
+        graphics.drawString(font, title, x + (width - font.width(title)) / 2, top + 16, INK, false);
     }
 
-    void rule(GuiGraphicsExtractor graphics, int x, int y) {
+    void rule(GuiGraphics graphics, int x, int y) {
         graphics.fill(x, y, x + PAGE_WIDTH, y + 1, RULE);
     }
 
     /** An arrow that leads nowhere is only drawn faintly. The game's own button cannot do that. */
-    void faintArrows(GuiGraphicsExtractor graphics, PageButton back, PageButton forward) {
-        if (!back.isVisible()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("widget/page_backward"),
-                    back.getX(), back.getY(), back.getWidth(), back.getHeight(), FAINT_ARROW);
+    void faintArrows(GuiGraphics graphics, PageButton back, PageButton forward) {
+        RenderSystem.enableBlend();
+        graphics.setColor(1, 1, 1, FAINT_ARROW);
+        if (!back.visible) {
+            graphics.blitSprite(ResourceLocation.withDefaultNamespace("widget/page_backward"),
+                    back.getX(), back.getY(), back.getWidth(), back.getHeight());
         }
-        if (!forward.isVisible()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("widget/page_forward"),
-                    forward.getX(), forward.getY(), forward.getWidth(), forward.getHeight(), FAINT_ARROW);
+        if (!forward.visible) {
+            graphics.blitSprite(ResourceLocation.withDefaultNamespace("widget/page_forward"),
+                    forward.getX(), forward.getY(), forward.getWidth(), forward.getHeight());
         }
+        graphics.setColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
     }
 
     @Override
@@ -184,37 +186,56 @@ public class BookScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        BookGraphics book = new BookGraphics(graphics, scale);
-        BookPaper.draw(book, left, top);
-        recipes.draw(book);
-        list.draw(book);
-        super.extractRenderState(book);
-        book.extractDeferredElements();
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        BookGraphics book = new BookGraphics(graphics, scale, mouseX, mouseY);
+        super.render(book, book.mouseX(), book.mouseY(), partialTick);
+        book.drawTooltip();
     }
 
-    private MouseButtonEvent inBook(MouseButtonEvent event) {
-        return new MouseButtonEvent(event.x() / scale, event.y() / scale, event.buttonInfo());
+    /** The game calls this before it draws the buttons, so what is written on the pages goes here too. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (graphics instanceof BookGraphics book) {
+            super.renderBackground(book.outer(), mouseX, mouseY, partialTick);
+            BookPaper.draw(book, left, top);
+            recipes.draw(book);
+            list.draw(book);
+        }
+    }
+
+    /** Without this, a second click on a field would select all of it again. */
+    @Override
+    public void setFocused(@Nullable GuiEventListener widget) {
+        if (widget != getFocused()) {
+            super.setFocused(widget);
+        }
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        MouseButtonEvent here = inBook(event);
-        if (getFocused() instanceof EditBox field && !field.isMouseOver(here.x(), here.y())) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double x = mouseX / scale;
+        double y = mouseY / scale;
+        if (getFocused() instanceof EditBox field && !field.isMouseOver(x, y)) {
             unfocus();
         }
-        return super.mouseClicked(here, doubleClick)
-                || here.isLeftMouse() && (recipes.clicked(here.x(), here.y()) || list.clicked(here.x(), here.y()));
+        if (super.mouseClicked(x, y, button)) {
+            // They would stay lit up after the click.
+            if (getFocused() instanceof StepButton || getFocused() instanceof PageButton) {
+                unfocus();
+            }
+            return true;
+        }
+        return button == InputConstants.MOUSE_BUTTON_LEFT && (recipes.clicked(x, y) || list.clicked(x, y));
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        return super.mouseReleased(inBook(event));
+    public boolean mouseReleased(double x, double y, int button) {
+        return super.mouseReleased(x / scale, y / scale, button);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        return super.mouseDragged(inBook(event), dx / scale, dy / scale);
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        return super.mouseDragged(x / scale, y / scale, button, dx / scale, dy / scale);
     }
 
     @Override

@@ -18,9 +18,9 @@ final class ItemTests {
         tests.put("crafts_from_book_table_ink", helper -> {
             var grid = CraftingInput.of(2, 2, List.of(new ItemStack(Items.INK_SAC), ItemStack.EMPTY,
                     new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.BOOK)));
-            var recipe = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+            var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
             helper.assertTrue(recipe.isPresent(), "nothing can be crafted");
-            ItemStack made = recipe.get().value().assemble(grid);
+            ItemStack made = recipe.get().value().assemble(grid, helper.getLevel().registryAccess());
             helper.assertTrue(made.is(ModContent.book()) && made.getCount() == 1, "crafted " + made);
             helper.succeed();
         });

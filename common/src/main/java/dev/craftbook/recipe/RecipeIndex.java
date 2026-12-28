@@ -4,59 +4,47 @@ import dev.craftbook.CraftBook;
 import dev.craftbook.book.RecipeRef;
 import dev.craftbook.core.CraftRecipe;
 import dev.craftbook.core.CraftRecipe.Part;
-import dev.craftbook.network.RecipesPayload;
+import dev.craftbook.recipe.RecipeShape.Kind;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
-import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jspecify.annotations.Nullable;
 
 /** All recipes the client knows. Used on the client's main thread only. */
 public final class RecipeIndex {
-    private static final Comparator<RecipeEntry> ORDER = Comparator.<RecipeEntry>comparingInt(entry -> kind(entry.display()))
-            .thenComparing(entry -> entry.ref().recipe())
-            .thenComparingInt(entry -> entry.ref().display());
-    private static final Map<Integer, RecipesPayload> WAITING = new HashMap<>();
-    private static int waitingBatch;
+    private static final Comparator<RecipeEntry> ORDER = Comparator.<RecipeEntry, Kind>comparing(entry -> entry.shape().kind())
+            .thenComparing(entry -> entry.ref().recipe());
     private static int generations;
-    private static RecipeIndex current = of(List.of(), RegistryAccess.EMPTY);
+    private static RecipeIndex current = of(List.of());
 
     private final int generation = ++generations;
-    private final ContextMap context;
     private final Map<RecipeRef, RecipeEntry> byRef = new HashMap<>();
     private final Map<RecipeRef, CraftRecipe> cores = new HashMap<>();
     private final Map<String, List<RecipeEntry>> byResult = new HashMap<>();
     private final Map<String, List<RecipeEntry>> sorted = new HashMap<>();
     private final List<ItemStack> items;
 
-    private RecipeIndex(List<RecipeEntry> entries, RegistryAccess registries) {
-        context = ContextMap.builder().set(SlotDisplayContext.REGISTRIES, registries).buildAndValidate(SlotDisplayContext.CONTEXT);
+    private RecipeIndex(List<RecipeEntry> entries) {
         List<ItemStack> found = new ArrayList<>();
         for (RecipeEntry entry : entries.stream().sorted(ORDER).toList()) {
             try {
                 // Everything a screen asks for later, so that a faulty recipe of a mod shows up here and is left out whole.
-                List<ItemStack> results = entry.results(context);
-                CraftRecipe core = BookList.toCore(entry, context);
-                entry.display().craftingStation().resolveForFirstStack(context);
+                CraftRecipe core = BookList.toCore(entry);
                 if (core != null) {
                     cores.put(entry.ref(), core);
                 }
-                for (ItemStack result : results) {
+                for (ItemStack result : entry.results()) {
                     List<RecipeEntry> makes = byResult.computeIfAbsent(ItemKeys.of(result), key -> {
                         found.add(result.copyWithCount(1));
                         return new ArrayList<>();
@@ -74,23 +62,13 @@ public final class RecipeIndex {
         items = List.copyOf(found);
     }
 
-    public static RecipeIndex of(List<RecipeEntry> entries, RegistryAccess registries) {
-        return new RecipeIndex(entries, registries);
+    public static RecipeIndex of(List<RecipeEntry> entries) {
+        return new RecipeIndex(entries);
     }
 
-    /** Takes in a message. The old recipes stay until the last piece of the new ones is here. */
-    public static void accept(RecipesPayload piece, RegistryAccess registries) {
-        if (piece.batch() != waitingBatch) {
-            WAITING.clear();
-            waitingBatch = piece.batch();
-        }
-        WAITING.put(piece.piece(), piece);
-        if (WAITING.size() < piece.pieces()) {
-            return;
-        }
-        List<RecipesPayload> pieces = List.copyOf(WAITING.values());
-        WAITING.clear();
-        current = of(pieces.stream().flatMap(part -> RecipePieces.read(part, registries).stream()).toList(), registries);
+    /** Takes in the recipes the server sent, after the tags they use. */
+    public static void read(Collection<RecipeHolder<?>> recipes, FeatureFlagSet features, HolderLookup.Provider registries) {
+        current = of(RecipeSource.read(recipes, features, registries));
     }
 
     public static RecipeIndex current() {
@@ -99,17 +77,12 @@ public final class RecipeIndex {
 
     /** Forgets everything, for when the player leaves the server. */
     public static void clear() {
-        WAITING.clear();
-        current = of(List.of(), RegistryAccess.EMPTY);
+        current = of(List.of());
     }
 
     /** Another number means that the recipes have changed. */
     public int generation() {
         return generation;
-    }
-
-    public ContextMap context() {
-        return context;
     }
 
     /** Everything that can be made, in the order of the game's own item list. Not to be changed. */
@@ -126,7 +99,7 @@ public final class RecipeIndex {
     List<RecipeEntry> makes(String key) {
         return sorted.computeIfAbsent(key, result -> byResult.getOrDefault(result, List.of()).stream()
                 .sorted(Comparator.<RecipeEntry, Boolean>comparing(entry -> isDetour(entry, result))
-                        .thenComparingInt(entry -> kind(entry.display())).thenComparingInt(this::cookingRank)).toList());
+                        .thenComparing(entry -> entry.shape().kind()).thenComparingInt(this::cookingRank)).toList());
     }
 
     public @Nullable RecipeEntry find(RecipeRef ref) {
@@ -168,17 +141,17 @@ public final class RecipeIndex {
 
     /** Raw iron before ore blocks, and an ordinary furnace before the faster ones. */
     private int cookingRank(RecipeEntry entry) {
-        if (!(entry.display() instanceof FurnaceRecipeDisplay furnace)) {
+        if (entry.shape().kind() != Kind.COOKING) {
             return 0;
         }
-        List<ItemStack> inputs = BookList.options(furnace.ingredient(), context);
+        List<ItemStack> inputs = entry.shape().slots().getFirst().stacks();
         boolean block = !inputs.isEmpty() && inputs.getFirst().getItem() instanceof BlockItem;
-        return (block ? 2 : 0) + (furnace.craftingStation().resolveForFirstStack(context).is(Items.FURNACE) ? 0 : 1);
+        return (block ? 2 : 0) + (entry.shape().station().is(Items.FURNACE) ? 0 : 1);
     }
 
     private static boolean isDye(Part part) {
         List<String> options = part.ingredient().options();
-        return options.size() == 1 && ItemKeys.item(options.getFirst()).components().has(DataComponents.DYE);
+        return options.size() == 1 && ItemKeys.item(options.getFirst()) instanceof DyeItem;
     }
 
     /** @param steps how many crafts may lie between, one for a waxed block of copper */
@@ -191,16 +164,5 @@ public final class RecipeIndex {
                         needed.ingredient().options().equals(List.of(item)) || steps > 0 && isMadeOf(needed, item, steps - 1));
             });
         });
-    }
-
-    private static int kind(RecipeDisplay display) {
-        return switch (display) {
-            case ShapedCraftingRecipeDisplay shaped -> 0;
-            case ShapelessCraftingRecipeDisplay shapeless -> 0;
-            case FurnaceRecipeDisplay furnace -> 1;
-            case StonecutterRecipeDisplay stonecutter -> 2;
-            case SmithingRecipeDisplay smithing -> 3;
-            default -> 4;
-        };
     }
 }

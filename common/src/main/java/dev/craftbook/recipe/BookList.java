@@ -5,6 +5,8 @@ import dev.craftbook.core.CraftRecipe.Part;
 import dev.craftbook.CraftBook;
 import dev.craftbook.core.CraftRecipe;
 import dev.craftbook.core.Ingredient;
+import dev.craftbook.recipe.RecipeShape.Kind;
+import dev.craftbook.recipe.RecipeShape.Slot;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -12,83 +14,50 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.crafting.display.DisplayContentsFactory;
-import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
-import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
 import org.jspecify.annotations.Nullable;
 
 /** Turns recipes and the player's bag into what the sums work with. */
 public final class BookList {
-    private static final Options OPTIONS = new Options();
-
     private BookList() {
     }
 
     /**
-     * What one craft needs and gives, or null when that cannot be known. A display type of another mod says what it
-     * makes and where, but has no common way to ask what goes in. A recipe without parts, or
+     * What one craft needs and gives, or null when that cannot be known. A kind of recipe from another mod says what it
+     * makes, but has no common way to ask what goes in. A recipe without parts, or
      * with a slot that nothing fits in, cannot be counted either.
      */
-    public static @Nullable CraftRecipe toCore(RecipeEntry entry, ContextMap context) {
-        List<SlotDisplay> slots = slots(entry.display());
-        List<ItemStack> results = entry.results(context);
-        if (results.isEmpty()) {
-            return null;
-        }
+    public static @Nullable CraftRecipe toCore(RecipeEntry entry) {
         // Only a crafting grid gives something back.
-        boolean grid = entry.display() instanceof ShapedCraftingRecipeDisplay || entry.display() instanceof ShapelessCraftingRecipeDisplay;
+        boolean grid = entry.shape().kind() == Kind.CRAFTING;
         Map<Ingredient, Part> parts = new LinkedHashMap<>();
-        for (SlotDisplay slot : slots) {
-            if (slot instanceof SlotDisplay.Empty) {
+        for (Slot slot : entry.shape().slots()) {
+            if (slot.blank()) {
                 continue;
             }
-            List<Option> options = resolve(slot, context);
-            if (options.isEmpty()) {
+            if (slot.stacks().isEmpty()) {
                 return null;
             }
-            Ingredient ingredient = ingredient(options.stream().map(Option::stack).toList());
-            Part part = new Part(ingredient, options.getFirst().stack().getCount(), grid && options.stream().allMatch(Option::returned));
+            Ingredient ingredient = ingredient(slot.stacks());
+            Part part = new Part(ingredient, slot.stacks().getFirst().getCount(), grid && slot.stacks().stream().allMatch(BookList::returned));
             parts.merge(ingredient, part, (a, b) -> new Part(ingredient, a.count() + b.count(), a.returned() && b.returned()));
         }
-        if (parts.isEmpty()) {
+        if (parts.isEmpty() || entry.results().isEmpty()) {
             return null;
         }
-        ItemStack result = results.getFirst();
+        ItemStack result = entry.results().getFirst();
         return new CraftRecipe(ItemKeys.of(result), result.getCount(), List.copyOf(parts.values()));
     }
 
-    /** What goes in, in the order of the recipe. Empty for a display type of another mod. */
-    public static List<SlotDisplay> slots(RecipeDisplay display) {
-        return switch (display) {
-            case ShapedCraftingRecipeDisplay shaped -> shaped.ingredients();
-            case ShapelessCraftingRecipeDisplay shapeless -> shapeless.ingredients();
-            case FurnaceRecipeDisplay furnace -> List.of(furnace.ingredient());
-            case StonecutterRecipeDisplay stonecutter -> List.of(stonecutter.input());
-            case SmithingRecipeDisplay smithing -> List.of(smithing.template(), smithing.base(), smithing.addition());
-            default -> List.of();
-        };
-    }
-
-    /** Everything that fits in a slot, without what is left over after the craft. */
-    public static List<ItemStack> options(SlotDisplay slot, ContextMap context) {
-        return resolve(slot, context).stream().map(Option::stack).toList();
+    /** Whether the craft leaves this same item in the grid. */
+    private static boolean returned(ItemStack stack) {
+        ItemStack left = CraftBook.platform().craftingRemainder(stack);
+        return !left.isEmpty() && left.is(stack.getItem());
     }
 
     public static Ingredient ingredient(List<ItemStack> options) {
         return new Ingredient(options.stream().map(ItemKeys::of).toList());
-    }
-
-    private static List<Option> resolve(SlotDisplay slot, ContextMap context) {
-        return slot.resolve(context, OPTIONS).filter(option -> !option.stack().isEmpty()).toList();
     }
 
     /** The ways to make any of these items. First come those that the carried parts are enough for most often. */
@@ -127,7 +96,8 @@ public final class BookList {
      */
     public static Map<String, Integer> carried(Inventory inventory) {
         Map<String, Integer> carried = new HashMap<>();
-        for (ItemStack stack : inventory) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) {
                 continue;
             }
@@ -139,22 +109,5 @@ public final class BookList {
             }
         }
         return carried;
-    }
-
-    /** @param returned the craft leaves this same item in the grid */
-    private record Option(ItemStack stack, boolean returned) {
-    }
-
-    private static final class Options implements DisplayContentsFactory.ForStacks<Option>, DisplayContentsFactory.ForRemainders<Option> {
-        @Override
-        public Option forStack(ItemStack stack) {
-            ItemStackTemplate remainder = CraftBook.platform().craftingRemainder(stack);
-            return new Option(stack, remainder != null && stack.is(remainder.item().value()));
-        }
-
-        @Override
-        public Option addRemainder(Option option, List<Option> remainders) {
-            return new Option(option.stack(), remainders.stream().anyMatch(left -> left.stack().is(option.stack().getItem())));
-        }
     }
 }

@@ -5,20 +5,20 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Names one way to make something. The game's own numbers for recipes change with every reload, so they cannot be saved.
  *
  * @param display which of the ways the recipe can be shown, nearly always 0
  */
-public record RecipeRef(Identifier recipe, int display) {
+public record RecipeRef(ResourceLocation recipe, int display) {
     public static final Codec<RecipeRef> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Identifier.CODEC.fieldOf("recipe").forGetter(RecipeRef::recipe),
+            ResourceLocation.CODEC.fieldOf("recipe").forGetter(RecipeRef::recipe),
             Codec.INT.optionalFieldOf("display", 0).forGetter(RecipeRef::display)
     ).apply(instance, RecipeRef::new));
     public static final StreamCodec<ByteBuf, RecipeRef> STREAM_CODEC = StreamCodec.composite(
-            Identifier.STREAM_CODEC, RecipeRef::recipe,
+            ResourceLocation.STREAM_CODEC, RecipeRef::recipe,
             ByteBufCodecs.VAR_INT, RecipeRef::display,
             RecipeRef::new);
 }

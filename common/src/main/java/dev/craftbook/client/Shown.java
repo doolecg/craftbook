@@ -1,16 +1,17 @@
 package dev.craftbook.client;
 
+import dev.craftbook.recipe.RecipeShape.Slot;
 import java.util.List;
+import java.util.Objects;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.core.HolderSet;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,22 +25,20 @@ record Shown(List<ItemStack> stacks, @Nullable Component group) {
     /** More never fits, and a name made to be endless must not slow the screen down. */
     private static final int MAX_CHARS = 256;
 
-    static Shown of(SlotDisplay slot, List<ItemStack> stacks) {
-        return new Shown(stacks, stacks.size() > 1 && slot instanceof SlotDisplay.TagSlotDisplay tag ? name(tag.tag()) : null);
+    static Shown of(Slot slot) {
+        return new Shown(slot.stacks(), slot.groups().stream().map(Shown::name).filter(Objects::nonNull).findFirst().orElse(null));
     }
 
-    private static @Nullable Component name(HolderSet<?> set) {
-        return set.unwrapKey().map(tag -> {
-            Identifier id = tag.location();
-            String path = id.getPath().replace('/', '.');
-            // Ours for the game's own groups, then the names mods agreed on.
-            for (String key : List.of("craftbook.group." + id.getNamespace() + "." + path, "tag.item." + id.getNamespace() + "." + path)) {
-                if (Language.getInstance().has(key)) {
-                    return Component.translatable(key);
-                }
+    private static @Nullable Component name(TagKey<?> tag) {
+        ResourceLocation id = tag.location();
+        String path = id.getPath().replace('/', '.');
+        // Ours for the game's own groups, then the names mods agreed on.
+        for (String key : List.of("craftbook.group." + id.getNamespace() + "." + path, "tag.item." + id.getNamespace() + "." + path)) {
+            if (Language.getInstance().has(key)) {
+                return Component.translatable(key);
             }
-            return null;
-        }).orElse(null);
+        }
+        return null;
     }
 
     ItemStack now() {

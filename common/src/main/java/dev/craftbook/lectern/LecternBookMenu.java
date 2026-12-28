@@ -1,7 +1,6 @@
 package dev.craftbook.lectern;
 
 import dev.craftbook.ModContent;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +23,7 @@ public final class LecternBookMenu extends AbstractContainerMenu {
         checkContainerSize(lectern, 1);
         this.lectern = lectern;
         // Only the button takes the book. A changed game could click the slot, and the lectern would keep the book too.
-        addSlot(new Slot(lectern, 0, 0, 0, Slot.Section.CONTAINER) {
+        addSlot(new Slot(lectern, 0, 0, 0) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -50,7 +49,7 @@ public final class LecternBookMenu extends AbstractContainerMenu {
         ItemStack book = lectern.removeItemNoUpdate(0);
         lectern.setChanged();
         if (!player.getInventory().add(book)) {
-            player.drop(book, false, Prediction.PREDICTED);
+            player.drop(book, false);
         }
         return true;
     }

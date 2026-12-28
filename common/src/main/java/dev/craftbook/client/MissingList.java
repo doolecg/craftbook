@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -75,28 +75,28 @@ final class MissingList {
         return height;
     }
 
-    ListPlace.Box box(GuiGraphicsExtractor graphics, ListPlace place) {
-        return place.box(graphics.guiWidth(), graphics.guiHeight(), width, height, Minecraft.getInstance().getWindow().getGuiScale());
+    ListPlace.Box box(GuiGraphics graphics, ListPlace place) {
+        return place.box(graphics.guiWidth(), graphics.guiHeight(), width, height, (int) Minecraft.getInstance().getWindow().getGuiScale());
     }
 
-    void draw(GuiGraphicsExtractor graphics, ListPlace.Box box) {
+    void draw(GuiGraphics graphics, ListPlace.Box box) {
         var pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(box.left(), box.top());
-        pose.scale(box.scale(), box.scale());
+        pose.pushPose();
+        pose.translate(box.left(), box.top(), 0);
+        pose.scale(box.scale(), box.scale(), 1);
         graphics.fill(0, 0, width, HEADER, 0x98000000);
         graphics.fill(0, HEADER, width, height, 0x72000000);
-        graphics.text(font, TITLE, (width - font.width(TITLE)) / 2, 3, 0xFFFFF0C8, true);
+        graphics.drawString(font, TITLE, (width - font.width(TITLE)) / 2, 3, 0xFFFFF0C8, true);
         int y = HEADER + 3;
         for (Row row : rows) {
-            graphics.item(row.stack, 4, y + 2);
-            graphics.text(font, row.name, TEXT_LEFT, y + 1, 0xFFFFFFFF, true);
-            graphics.text(font, row.amount, TEXT_LEFT, y + 11, 0xFFD8D4CA, true);
+            graphics.renderItem(row.stack, 4, y + 2);
+            graphics.drawString(font, row.name, TEXT_LEFT, y + 1, 0xFFFFFFFF, true);
+            graphics.drawString(font, row.amount, TEXT_LEFT, y + 11, 0xFFD8D4CA, true);
             y += ROW;
         }
         if (more > 0) {
-            graphics.text(font, Component.translatable("craftbook.list.more", more), TEXT_LEFT, y + 1, 0xFFD8D4CA, true);
+            graphics.drawString(font, Component.translatable("craftbook.list.more", more), TEXT_LEFT, y + 1, 0xFFD8D4CA, true);
         }
-        pose.popMatrix();
+        pose.popPose();
     }
 }

@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -51,8 +50,7 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
         }
     }
 
-    static BookView of(BookContents contents, RecipeIndex index, Map<String, Integer> carried, HolderLookup.Provider registries,
-            ContextMap context) {
+    static BookView of(BookContents contents, RecipeIndex index, Map<String, Integer> carried, HolderLookup.Provider registries) {
         Map<Ingredient, Shown> shown = new HashMap<>();
         List<Want> wants = new ArrayList<>();
         List<ItemStack> stacks = new ArrayList<>();
@@ -60,11 +58,11 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
             ItemStack stack = saved.stack(registries);
             stacks.add(stack);
             String key = stack.isEmpty() ? saved.id().toString() : ItemKeys.of(stack);
-            wants.add(new Want(key, saved.amount(), stack.isEmpty() ? null : recipe(saved.recipe(), index, context, shown)));
+            wants.add(new Want(key, saved.amount(), stack.isEmpty() ? null : recipe(saved.recipe(), index, shown)));
         }
         Map<String, CraftRecipe> opened = new HashMap<>();
         for (BookContents.Opened part : contents.opened()) {
-            CraftRecipe recipe = recipe(part.recipe(), index, context, shown);
+            CraftRecipe recipe = recipe(part.recipe(), index, shown);
             if (recipe != null) {
                 opened.put(part.ingredient(), recipe);
             }
@@ -82,16 +80,12 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
         return new BookView(List.copyOf(rows), totals);
     }
 
-    private static @Nullable CraftRecipe recipe(RecipeRef ref, RecipeIndex index, ContextMap context, Map<Ingredient, Shown> shown) {
+    private static @Nullable CraftRecipe recipe(RecipeRef ref, RecipeIndex index, Map<Ingredient, Shown> shown) {
         RecipeEntry entry = index.find(ref);
         CraftRecipe recipe = entry == null ? null : index.core(entry);
         if (recipe != null) {
-            BookList.slots(entry.display()).forEach(slot -> {
-                List<ItemStack> stacks = BookList.options(slot, context);
-                if (!stacks.isEmpty()) {
-                    shown.putIfAbsent(BookList.ingredient(stacks), Shown.of(slot, stacks));
-                }
-            });
+            entry.shape().slots().stream().filter(slot -> !slot.blank())
+                    .forEach(slot -> shown.putIfAbsent(BookList.ingredient(slot.stacks()), Shown.of(slot)));
         }
         return recipe;
     }

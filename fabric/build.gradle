@@ -1,4 +1,4 @@
-apply plugin: 'net.fabricmc.fabric-loom'
+apply plugin: 'net.fabricmc.fabric-loom-remap'
 
 sourceSets.main {
     java.srcDirs '../core/src/main/java', '../common/src/main/java'
@@ -14,12 +14,15 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Minecraft brings it itself from 1.21.9 on.
+    compileOnly 'org.jspecify:jspecify:1.0.0'
     // Optional for players. To run with it: ./gradlew :fabric:runClient -Pmodmenu
-    compileOnly "com.terraformersmc:modmenu:${mod_menu_version}"
+    modCompileOnly "com.terraformersmc:modmenu:${mod_menu_version}"
     if (project.hasProperty('modmenu')) {
-        runtimeOnly "com.terraformersmc:modmenu:${mod_menu_version}"
+        modRuntimeOnly "com.terraformersmc:modmenu:${mod_menu_version}"
     }
 }
 
@@ -28,7 +31,8 @@ fabricApi {
         createSourceSet = true
         modId = 'craftbook_test'
         enableGameTests = true
-        enableClientGameTests = true
+        // This version of the Fabric API has no client tests. See clientDrive below.
+        enableClientGameTests = false
         eula = true
     }
 }
@@ -40,12 +44,23 @@ sourceSets.gametest {
 }
 
 loom {
-    runConfigs.configureEach {
-        if (name == 'clientGameTest') {
-            programArgs '--width', '1920', '--height', '1080'
-        }
-    }
     runs {
+        // Plays the mod in a real client on its own. Needs a flat world in run/drive/saves/drive.
+        clientDrive {
+            client()
+            source sourceSets.gametest
+            runDir 'run/drive'
+            vmArg '-Dcraftbook.drive=true'
+            programArgs '--width', '1920', '--height', '1080', '--quickPlaySingleplayer', 'drive'
+        }
+        // The same on a server that is already running: -Pserver=localhost:25565
+        clientJoin {
+            client()
+            source sourceSets.gametest
+            runDir 'run/join'
+            vmArg '-Dcraftbook.drive=join'
+            programArgs '--width', '1920', '--height', '1080', '--quickPlayMultiplayer', findProperty('server') ?: 'localhost:25565'
+        }
         client {
             programArgs '--width', '1920', '--height', '1080'
         }
@@ -58,7 +73,12 @@ processResources {
     filesMatching('fabric.mod.json') { expand values }
 }
 
-jar {
+// The jar for players is the remapped one. Same name as in the other versions.
+remapJar {
     archiveClassifier = 'fabric'
+}
+
+jar {
+    archiveClassifier = 'fabric-dev'
     from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
 }

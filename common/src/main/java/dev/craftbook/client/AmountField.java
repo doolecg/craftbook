@@ -2,8 +2,11 @@ package dev.craftbook.client;
 
 import dev.craftbook.book.BookContents;
 import java.util.function.IntConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Takes a number from 1 to the largest amount a book can hold. */
 final class AmountField extends SelectingField {
@@ -15,7 +18,8 @@ final class AmountField extends SelectingField {
     AmountField(Font font, int x, int y, int width, int height, IntConsumer onChange) {
         super(font, x, y, width, height, Component.translatable("craftbook.amount"));
         setMaxLength(DIGITS);
-        setCentered(true);
+        // The box is drawn below. The game would put the text at its left edge.
+        setBordered(false);
         setResponder(text -> {
             int typed = text.isEmpty() ? 0 : Integer.parseInt(text);
             if (typing && typed > 0 && typed != amount) {
@@ -39,6 +43,26 @@ final class AmountField extends SelectingField {
             setValue(String.valueOf(newAmount));
             typing = true;
         }
+    }
+
+    /** From the left edge to the text, which is in the middle. */
+    private int indent() {
+        return Math.max(0, (getWidth() - Minecraft.getInstance().font.width(getValue())) / 2);
+    }
+
+    @Override
+    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.blitSprite(ResourceLocation.withDefaultNamespace(isFocused() ? "widget/text_field_highlighted" : "widget/text_field"),
+                getX(), getY(), getWidth(), getHeight());
+        graphics.pose().pushPose();
+        graphics.pose().translate(indent(), (getHeight() - 8) / 2, 0);
+        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        graphics.pose().popPose();
+    }
+
+    @Override
+    public void onClick(double mouseX, double mouseY) {
+        super.onClick(mouseX - indent(), mouseY);
     }
 
     @Override

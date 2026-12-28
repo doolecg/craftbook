@@ -8,13 +8,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Minecraft-26.4.1-709ee6?style=flat-square&labelColor=171619" alt="Minecraft 26.4.1">
+  <img src="https://img.shields.io/badge/Minecraft-1.21.1-709ee6?style=flat-square&labelColor=171619" alt="Minecraft 1.21.1">
   <img src="https://img.shields.io/badge/Fabric-yes-f3cd80?style=flat-square&labelColor=171619" alt="Fabric: yes">
   <img src="https://img.shields.io/badge/NeoForge-yes-f3cd80?style=flat-square&labelColor=171619" alt="NeoForge: yes">
   <img src="https://img.shields.io/badge/licence-all%20rights%20reserved-969ca6?style=flat-square&labelColor=171619" alt="Licence: all rights reserved">
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=Y-W61MCLMjA">Video</a> |
   <a href="#quick-start">Quick start</a> |
   <a href="#features">Features</a> |
   <a href="#good-to-know">Good to know</a> |
@@ -33,6 +34,10 @@ Big builds start with sums: how many logs for 207 pistons, 64 lecterns and 20 ho
 1. Craft a CraftBook from a book, a crafting table and an ink sac, in any order.
 2. Open it, search for an item, type how many you want and press **Add to list**.
 3. Put the book in your off hand. What is still missing stays on your screen while you collect it.
+
+## Video
+
+<a href="https://www.youtube.com/watch?v=Y-W61MCLMjA"><img src="https://i.ytimg.com/vi/Y-W61MCLMjA/maxresdefault.jpg" alt="Watch CraftBook on YouTube" width="100%"></a>
 
 ## Features
 
@@ -93,7 +98,8 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 - The count is of what you carry: hotbar, inventory, armour and off hand. Chests are not counted.
 - A part that is made several at a time, such as planks, is rounded up to whole crafts, once for everything on the list together.
 - Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing recipes are shown. Brewing is not, because the game does not pass those recipes on.
-- A machine from another mod appears if its mod shares the recipe with the game's own recipe book. Some share only what comes out. Those can be looked at, but not added to the list.
+- A machine from another mod appears with what it makes. What goes in is not known, so it can be looked at, but not added to the list.
+- Recipes without a fixed result, such as dyed shulker boxes and suspicious stew, are not shown.
 - If a mod is removed, its items stay in the book in grey and come back with the mod.
 
 ## Settings
@@ -110,9 +116,15 @@ You can also edit `config/craftbook.json` and restart the game. A file the mod c
 
 ## Versions
 
-| Minecraft | Fabric | NeoForge | Java |
-| --- | --- | --- | --- |
-| 26.4.1 | Yes | Yes | 25 |
+| Minecraft | Fabric | NeoForge | Java | Branch |
+| --- | --- | --- | --- | --- |
+| 26.4.1 | Yes | Yes | 25 | `main` |
+| 26.3 | Yes | Yes | 25 | `port/26.3` |
+| 26.2 | Yes | Yes | 25 | `port/26.2` |
+| 26.1.2 | Yes | Yes | 25 | `port/26.1.2` |
+| 1.21.1 | Yes | Yes | 21 | `port/1.21.1` |
+
+This branch is for 1.21.1. Every version has the same features. In 1.21.1 the game itself knows less about some recipes: those without a fixed result, such as dyed shulker boxes and suspicious stew, are not in the book, and a machine from another mod only shows what it makes.
 
 Fabric needs loader 0.18.4 or newer and Fabric API.
 
@@ -126,9 +138,9 @@ The recipes come from the server when you join and again after `/reload`, so rec
 
 ## Build from source
 
-Needs JDK 25. The mod version is set in `gradle.properties`.
+Needs JDK 21. The mod version is set in `gradle.properties`.
 
-    git clone https://github.com/doolecg/craftbook.git
+    git clone -b port/1.21.1 https://github.com/doolecg/craftbook.git
     cd craftbook
     ./gradlew build
 
@@ -138,9 +150,8 @@ Tests in the game:
 
     ./gradlew :neoforge:runGameTestServer
     ./gradlew :fabric:runGameTest
-    ./gradlew :fabric:runClientGameTest
 
-`./gradlew :neoforge:runClientDrive` plays the main steps in a NeoForge client on its own. It needs a flat world in `neoforge/run/drive/saves/drive`.
+`./gradlew :neoforge:runClientDrive` and `./gradlew :fabric:runClientDrive` use the book in a client on their own. They need a flat world in `run/drive/saves/drive` of that loader.
 
 ## Report a problem
 

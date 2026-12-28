@@ -8,12 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -23,7 +21,7 @@ final class ListPage {
     private static final Component SAVED = Component.translatable("craftbook.saved");
     private static final Component TOTAL = Component.translatable("craftbook.total");
     private static final Component EMPTY = Component.translatable("craftbook.empty");
-    private static final Identifier TICK = Identifier.withDefaultNamespace("icon/checkmark");
+    private static final ResourceLocation TICK = ResourceLocation.withDefaultNamespace("icon/checkmark");
     private static final int SAVED_ROWS = 3;
     private static final int SAVED_TOP = 31;
     private static final int SAVED_PITCH = 18;
@@ -38,9 +36,9 @@ final class ListPage {
     /** The controls of one saved item. */
     private record Controls(StepButton less, AmountField amount, StepButton more) {
         void setVisible(boolean visible) {
-            less.setVisible(visible);
+            less.visible = visible;
             amount.setVisible(visible);
-            more.setVisible(visible);
+            more.visible = visible;
         }
     }
 
@@ -111,7 +109,7 @@ final class ListPage {
         shownContents = screen.contents();
         generation = index.generation();
         carried = now;
-        view = BookView.of(shownContents, index, carried, screen.registries(), screen.context());
+        view = BookView.of(shownContents, index, carried, screen.registries());
         update();
     }
 
@@ -122,8 +120,8 @@ final class ListPage {
     private void update() {
         int savedPages = pages(view.saved().size(), SAVED_ROWS);
         savedPage = Math.min(savedPage, savedPages - 1);
-        savedBack.setVisible(savedPages > 1);
-        savedNext.setVisible(savedPages > 1);
+        savedBack.visible = savedPages > 1;
+        savedNext.visible = savedPages > 1;
         savedBack.active = savedPage > 0;
         savedNext.active = savedPage < savedPages - 1;
         for (int i = 0; i < SAVED_ROWS; i++) {
@@ -138,13 +136,13 @@ final class ListPage {
         }
         int pages = pages(view.totals().size(), TOTAL_ROWS);
         page = Math.min(page, pages - 1);
-        pageBack.setVisible(page > 0);
-        pageForward.setVisible(page < pages - 1);
+        pageBack.visible = page > 0;
+        pageForward.visible = page < pages - 1;
         for (int i = 0; i < TOTAL_ROWS; i++) {
             BookView.TotalRow row = totalRow(i);
             boolean choice = row != null && row.line().open() && screen.usable() && ways(row).size() > 1;
-            arrows.get(i).back.setVisible(choice);
-            arrows.get(i).next.setVisible(choice);
+            arrows.get(i).back.visible = choice;
+            arrows.get(i).next.visible = choice;
             if (choice) {
                 int left = textLeft(row) + font.width(name(row)) + 4;
                 arrows.get(i).back.setX(left);
@@ -210,14 +208,14 @@ final class ListPage {
         savedPage = pages(screen.contents().saved().size(), SAVED_ROWS) - 1;
     }
 
-    void draw(GuiGraphicsExtractor graphics) {
+    void draw(BookGraphics graphics) {
         screen.title(graphics, TITLE, x, screen.readOnly() ? BookScreen.PAGE_WIDTH : BookScreen.PAGE_WIDTH - 58);
         screen.rule(graphics, x, y + 16);
-        graphics.text(font, SAVED, x, y + 20, BookScreen.PALE_INK, false);
+        graphics.drawString(font, SAVED, x, y + 20, BookScreen.PALE_INK, false);
         int savedPages = pages(view.saved().size(), SAVED_ROWS);
         if (savedPages > 1) {
             String text = savedPage + 1 + "/" + savedPages;
-            graphics.text(font, text, x + 162 - font.width(text) / 2, y + 20, BookScreen.PALE_INK, false);
+            graphics.drawString(font, text, x + 162 - font.width(text) / 2, y + 20, BookScreen.PALE_INK, false);
         }
         for (int i = 0; i < SAVED_ROWS; i++) {
             BookView.SavedRow row = savedRow(i);
@@ -226,10 +224,10 @@ final class ListPage {
             }
         }
         if (view.saved().isEmpty()) {
-            graphics.textWithWordWrap(font, EMPTY, x, y + SAVED_TOP + 2, BookScreen.PAGE_WIDTH, BookScreen.PALE_INK, false);
+            graphics.drawWordWrap(font, EMPTY, x, y + SAVED_TOP + 2, BookScreen.PAGE_WIDTH, BookScreen.PALE_INK);
         }
         screen.rule(graphics, x, y + 86);
-        graphics.text(font, TOTAL, x, y + 90, BookScreen.PALE_INK, false);
+        graphics.drawString(font, TOTAL, x, y + 90, BookScreen.PALE_INK, false);
         for (int i = 0; i < TOTAL_ROWS; i++) {
             BookView.TotalRow row = totalRow(i);
             if (row != null) {
@@ -239,34 +237,33 @@ final class ListPage {
         int pages = pages(view.totals().size(), TOTAL_ROWS);
         if (pages > 1) {
             String text = page + 1 + " / " + pages;
-            graphics.text(font, text, x + (BookScreen.PAGE_WIDTH - font.width(text)) / 2, y + 248, BookScreen.PALE_INK, false);
+            graphics.drawString(font, text, x + (BookScreen.PAGE_WIDTH - font.width(text)) / 2, y + 248, BookScreen.PALE_INK, false);
             screen.faintArrows(graphics, pageBack, pageForward);
         }
     }
 
-    private void draw(GuiGraphicsExtractor graphics, BookView.SavedRow row, int top) {
+    private void draw(BookGraphics graphics, BookView.SavedRow row, int top) {
         int width = screen.readOnly() ? 118 : 95;
         boolean gone = row.stack().isEmpty() || row.goal().missing();
         Component name = row.stack().isEmpty() ? Component.literal(row.saved().id().toString()) : row.stack().getHoverName();
         if (!row.stack().isEmpty()) {
-            graphics.item(row.stack(), x, top);
+            graphics.renderItem(row.stack(), x, top);
         }
-        graphics.text(font, Shown.fitted(name, width), x + 19, top + 4, gone ? BookScreen.FAINT_INK : BookScreen.INK, false);
+        graphics.drawString(font, Shown.fitted(name, width), x + 19, top + 4, gone ? BookScreen.FAINT_INK : BookScreen.INK, false);
         if (screen.readOnly()) {
             String amount = String.valueOf(row.saved().amount());
-            graphics.text(font, amount, x + BookScreen.PAGE_WIDTH - font.width(amount), top + 4, BookScreen.INK, false);
+            graphics.drawString(font, amount, x + BookScreen.PAGE_WIDTH - font.width(amount), top + 4, BookScreen.INK, false);
         }
         if (inside(graphics, x, top, 19 + width, 16)) {
             if (gone) {
-                graphics.setTooltipForNextFrame(font, Component.translatable("craftbook.missing", row.saved().id().toString()),
-                        graphics.mouseX(), graphics.mouseY());
+                graphics.tooltip(Component.translatable("craftbook.missing", row.saved().id().toString()));
             } else {
-                graphics.setTooltipForNextFrame(font, row.stack(), graphics.mouseX(), graphics.mouseY());
+                graphics.tooltip(row.stack());
             }
         }
     }
 
-    private void draw(GuiGraphicsExtractor graphics, BookView.TotalRow row, int top, int index) {
+    private void draw(BookGraphics graphics, BookView.TotalRow row, int top, int index) {
         boolean over = inside(graphics, x - 2, top, BookScreen.PAGE_WIDTH + 4, TOTAL_PITCH - 1);
         if (over && screen.usable() && clickable(row)) {
             graphics.fill(x - 2, top, x + BookScreen.PAGE_WIDTH + 2, top + TOTAL_PITCH - 1, 0xFFEEE0C2);
@@ -279,21 +276,21 @@ final class ListPage {
             graphics.fill(left - 5, top + 10, left - 1, top + 11, 0xFF8A6E52);
         }
         ItemStack stack = row.icon();
-        graphics.item(stack, left, top + 2);
+        graphics.renderItem(stack, left, top + 2);
         int ink = row.line().done() ? BookScreen.PALE_INK : BookScreen.INK;
-        graphics.text(font, name(row), textLeft(row), top + 1, ink, false);
+        graphics.drawString(font, name(row), textLeft(row), top + 1, ink, false);
         String have = have(row);
-        graphics.text(font, have, x + HAVE_RIGHT - font.width(have), top + 1, ink, false);
-        graphics.text(font, Amounts.text(row.line().need(), row.stackSize()), textLeft(row), top + 11, BookScreen.PALE_INK, false);
+        graphics.drawString(font, have, x + HAVE_RIGHT - font.width(have), top + 1, ink, false);
+        graphics.drawString(font, Amounts.text(row.line().need(), row.stackSize()), textLeft(row), top + 11, BookScreen.PALE_INK, false);
         if (row.line().done()) {
-            graphics.blitSprite(GuiPipeline.TEXTURED, TICK, x + 173, top + 6, 9, 8);
+            graphics.blitSprite(TICK, x + 173, top + 6, 9, 8);
         }
         if (inside(graphics, left, top + 2, 16, 16)) {
-            graphics.setTooltipForNextFrame(font, stack, graphics.mouseX(), graphics.mouseY());
+            graphics.tooltip(stack);
         } else if (over && !screen.readOnly() && !arrows.get(index).back.isHovered() && !arrows.get(index).next.isHovered()) {
             String text = row.line().open() ? "craftbook.join" : openAbove(row) ? "craftbook.open_above"
                     : clickable(row) ? "craftbook.break_down" : "craftbook.gather";
-            graphics.setTooltipForNextFrame(font, Component.translatable(text), graphics.mouseX(), graphics.mouseY());
+            graphics.tooltip(Component.translatable(text));
         }
     }
 
@@ -333,7 +330,7 @@ final class ListPage {
                 .anyMatch(stack -> index.makes(stack).stream().anyMatch(entry -> index.core(entry) != null));
     }
 
-    private static boolean inside(GuiGraphicsExtractor graphics, int left, int top, int width, int height) {
+    private static boolean inside(BookGraphics graphics, int left, int top, int width, int height) {
         return graphics.mouseX() >= left && graphics.mouseX() < left + width && graphics.mouseY() >= top && graphics.mouseY() < top + height;
     }
 

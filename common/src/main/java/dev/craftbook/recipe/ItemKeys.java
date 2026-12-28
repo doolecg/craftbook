@@ -1,22 +1,24 @@
 package dev.craftbook.recipe;
 
-import com.google.common.hash.HashCode;
 import com.google.common.hash.Hashing;
-import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.HashOps;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** The names by which the sums know items: {@code minecraft:stick}, or {@code minecraft:suspicious_stew#1a2b...} with components. */
 public final class ItemKeys {
     private static final char COMPONENTS = '#';
-    private static final HashOps HASH = new HashOps(Hashing.murmur3_128());
+    /** For a component that was taken off the item. Nothing that is written looks like this. */
+    private static final String REMOVED = "!";
 
     private ItemKeys() {
     }
@@ -26,15 +28,16 @@ public final class ItemKeys {
         if (patch.isEmpty()) {
             return plain(stack);
         }
-        Map<HashCode, HashCode> parts = new HashMap<>();
+        Map<String, String> parts = new TreeMap<>();
         var changes = patch.split();
         for (TypedDataComponent<?> component : changes.added()) {
             if (!component.type().isTransient()) {
-                parts.put(name(component.type()), hash(component));
+                parts.put(name(component.type()), value(component));
             }
         }
-        changes.removed().forEach(type -> parts.put(name(type), HASH.empty()));
-        return parts.isEmpty() ? plain(stack) : plain(stack) + COMPONENTS + HASH.createMap(parts);
+        changes.removed().forEach(type -> parts.put(name(type), REMOVED));
+        return parts.isEmpty() ? plain(stack)
+                : plain(stack) + COMPONENTS + Hashing.murmur3_128().hashString(parts.toString(), StandardCharsets.UTF_8);
     }
 
     /** The name without components, which stands for the item in any state. */
@@ -44,18 +47,18 @@ public final class ItemKeys {
 
     static Item item(String key) {
         int end = key.indexOf(COMPONENTS);
-        return BuiltInRegistries.ITEM.getValue(Identifier.parse(end < 0 ? key : key.substring(0, end)));
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(end < 0 ? key : key.substring(0, end)));
     }
 
-    private static HashCode name(DataComponentType<?> type) {
-        return HASH.createString(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type).toString());
+    private static String name(DataComponentType<?> type) {
+        return BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type).toString();
     }
 
     /**
      * Enchantments and other things that belong to a world cannot be written without its registries. Their own hash
      * tells them apart just as well, but only until the game is closed.
      */
-    private static HashCode hash(TypedDataComponent<?> component) {
-        return component.encodeValue(HASH).result().orElseGet(() -> HASH.createInt(component.value().hashCode()));
+    private static String value(TypedDataComponent<?> component) {
+        return component.encodeValue(NbtOps.INSTANCE).result().map(Tag::toString).orElseGet(() -> String.valueOf(component.value().hashCode()));
     }
 }

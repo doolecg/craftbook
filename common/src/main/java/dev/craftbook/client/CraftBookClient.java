@@ -9,12 +9,11 @@ import dev.craftbook.recipe.BookList;
 import dev.craftbook.recipe.RecipeIndex;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 /** What the client does outside the screens: opening the book, and the list while it is in the off hand. */
 public final class CraftBookClient {
@@ -43,8 +42,8 @@ public final class CraftBookClient {
         link = loader;
         CraftBookItem.opener = (stack, hand) -> {
             Minecraft minecraft = Minecraft.getInstance();
-            int slot = hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : minecraft.player.getInventory().getSelectedSlot();
-            minecraft.gui.setScreen(new BookScreen(slot, contents(stack)));
+            int slot = hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : minecraft.player.getInventory().selected;
+            minecraft.setScreen(new BookScreen(slot, contents(stack)));
         };
     }
 
@@ -77,8 +76,7 @@ public final class CraftBookClient {
             Source now = new Source(contents(held), RecipeIndex.current().generation(), BookList.carried(minecraft.player.getInventory()));
             if (!now.equals(source)) {
                 source = now;
-                view = BookView.of(now.contents, RecipeIndex.current(), now.carried, minecraft.level.registryAccess(),
-                        SlotDisplayContext.fromLevel(minecraft.level));
+                view = BookView.of(now.contents, RecipeIndex.current(), now.carried, minecraft.level.registryAccess());
             }
         }
     }
@@ -87,10 +85,10 @@ public final class CraftBookClient {
         return view;
     }
 
-    public static void drawHud(GuiGraphicsExtractor graphics) {
+    public static void drawHud(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         // On NeoForge this is called even when the player hides everything.
-        if (!minecraft.gui.hud.isHidden() && minecraft.gui.screen() == null && !minecraft.getDebugOverlay().showDebugScreen()) {
+        if (!minecraft.options.hideGui && minecraft.screen == null && !minecraft.getDebugOverlay().showDebugScreen()) {
             MissingList list = MissingList.of(view);
             if (!list.empty()) {
                 list.draw(graphics, list.box(graphics, config().listPlace()));

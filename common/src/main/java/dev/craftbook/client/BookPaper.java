@@ -1,6 +1,6 @@
 package dev.craftbook.client;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 
 /**
@@ -40,7 +40,7 @@ final class BookPaper {
     private BookPaper() {
     }
 
-    static void draw(GuiGraphicsExtractor graphics, int left, int top) {
+    static void draw(GuiGraphics graphics, int left, int top) {
         int fold = left + PAGE;
         for (Strip row : ROWS) {
             for (Strip column : COLUMNS) {
@@ -54,7 +54,7 @@ final class BookPaper {
         fold(graphics, fold, top);
     }
 
-    private static void fold(GuiGraphicsExtractor graphics, int fold, int top) {
+    private static void fold(GuiGraphics graphics, int fold, int top) {
         for (int i = 0; i < FOLD.length; i++) {
             int x = fold - FOLD.length / 2 + i;
             graphics.fill(x, top + PAPER_TOP, x + 1, top + PAPER_BOTTOM, FOLD[i]);
@@ -71,10 +71,8 @@ final class BookPaper {
         }
     }
 
-    private static void piece(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int width, int height, boolean mirrored) {
-        float u0 = (float) (U + u) / TEXTURE;
-        float u1 = (float) (U + u + width) / TEXTURE;
-        graphics.blit(BookViewScreen.BOOK_LOCATION, x, y, x + width, y + height, mirrored ? u1 : u0, mirrored ? u0 : u1,
-                (float) (V + v) / TEXTURE, (float) (V + v + height) / TEXTURE);
+    private static void piece(GuiGraphics graphics, int x, int y, int u, int v, int width, int height, boolean mirrored) {
+        graphics.blit(BookViewScreen.BOOK_LOCATION, x, y, width, height, mirrored ? U + u + width : U + u, V + v,
+                mirrored ? -width : width, height, TEXTURE, TEXTURE);
     }
 }

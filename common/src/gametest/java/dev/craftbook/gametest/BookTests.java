@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -30,7 +29,7 @@ import net.minecraft.server.network.Filterable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,7 +57,7 @@ final class BookTests {
     }
 
     private static LecternBlockEntity lectern(GameTestHelper helper) {
-        return helper.getBlockEntity(LECTERN, LecternBlockEntity.class);
+        return helper.getBlockEntity(LECTERN);
     }
 
     /** A player who has just put the item on a new lectern. */
@@ -71,7 +70,7 @@ final class BookTests {
     }
 
     private static int signal(GameTestHelper helper) {
-        return helper.getBlockState(LECTERN).getAnalogOutputSignal(helper.getLevel(), helper.absolutePos(LECTERN), Direction.NORTH);
+        return helper.getBlockState(LECTERN).getAnalogOutputSignal(helper.getLevel(), helper.absolutePos(LECTERN));
     }
 
     private static List<ItemStack> onGround(GameTestHelper helper) {
@@ -209,7 +208,7 @@ final class BookTests {
         tests.put("lectern_slot_cannot_be_clicked", helper -> {
             ServerPlayer player = placed(helper, book(sample()));
             helper.useBlock(LECTERN, player);
-            for (ContainerInput input : List.of(ContainerInput.SWAP, ContainerInput.PICKUP, ContainerInput.THROW, ContainerInput.QUICK_MOVE)) {
+            for (ClickType input : List.of(ClickType.SWAP, ClickType.PICKUP, ClickType.THROW, ClickType.QUICK_MOVE)) {
                 player.containerMenu.clicked(0, 0, input, player);
                 helper.assertTrue(bag(player).stream().allMatch(ItemStack::isEmpty) && player.containerMenu.getCarried().isEmpty(),
                         input + " took the book");

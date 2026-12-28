@@ -1,12 +1,11 @@
 package dev.craftbook.client;
 
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.craftbook.core.ListPlace;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 public final class MoveListScreen extends Screen {
     private static final Component HINT = Component.translatable("craftbook.move.hint");
     private static final int HANDLE = 7;
+    private static final int ABOVE_ITEMS = 200;
 
     private final @Nullable Screen parent;
     private ListPlace place = CraftBookClient.config().listPlace();
@@ -52,41 +52,40 @@ public final class MoveListScreen extends Screen {
     }
 
     private static int guiScale() {
-        return Minecraft.getInstance().getWindow().getGuiScale();
+        return (int) Minecraft.getInstance().getWindow().getGuiScale();
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // The game stays clear, to see what the list would cover.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         MissingList missing = MissingList.of(CraftBookClient.offHand());
         list = missing.empty() ? MissingList.example() : missing;
         ListPlace.Box box = box();
         list.draw(graphics, box);
+        // Items stand out towards the player, and the rest has to be in front of them.
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, ABOVE_ITEMS);
         int left = Math.max(0, box.left() - 1);
         int top = Math.max(0, box.top() - 1);
         int right = right(box);
         int bottom = bottom(box);
-        graphics.outline(left - 1, top - 1, right - left + 2, bottom - top + 2, 0xB4141414);
-        graphics.outline(left, top, right - left, bottom - top, 0xFFFFFFFF);
+        graphics.renderOutline(left - 1, top - 1, right - left + 2, bottom - top + 2, 0xB4141414);
+        graphics.renderOutline(left, top, right - left, bottom - top, 0xFFFFFFFF);
         graphics.fill(right - HANDLE, bottom - HANDLE, right, bottom, 0xFF141414);
         graphics.fill(right - HANDLE + 1, bottom - HANDLE + 1, right - 1, bottom - 1, 0xFFFFFFFF);
         for (int i = 0; i < 3; i++) {
             graphics.fill(right - 5 + i, bottom - 3 - i, right - 4 + i, bottom - 2 - i, 0xFF141414);
         }
-        if (onHandle(graphics.mouseX(), graphics.mouseY()) || resizing) {
-            graphics.requestCursor(CursorTypes.RESIZE_NS);
-        } else if (inside(graphics.mouseX(), graphics.mouseY()) || moving) {
-            graphics.requestCursor(CursorTypes.RESIZE_ALL);
-        }
         int hint = font.width(HINT);
         int y = height - 97;
         graphics.fill((width - hint) / 2 - 6, y, (width + hint) / 2 + 6, y + 14, 0x8C000000);
-        graphics.text(font, HINT, (width - hint) / 2, y + 3, 0xFFFFFFFF, true);
-        super.extractRenderState(graphics);
+        graphics.drawString(font, HINT, (width - hint) / 2, y + 3, 0xFFFFFFFF, true);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.pose().popPose();
     }
 
     private boolean inside(double x, double y) {
@@ -102,41 +101,41 @@ public final class MoveListScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) {
+    public boolean mouseClicked(double x, double y, int button) {
+        if (super.mouseClicked(x, y, button)) {
             return true;
         }
-        if (!event.isLeftMouse()) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
-        resizing = onHandle(event.x(), event.y());
-        moving = !resizing && inside(event.x(), event.y());
-        grabX = event.x() - box().left();
-        grabY = event.y() - box().top();
+        resizing = onHandle(x, y);
+        moving = !resizing && inside(x, y);
+        grabX = x - box().left();
+        grabY = y - box().top();
         return moving || resizing;
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         if (moving) {
-            place = place.movedTo(event.x() - grabX, event.y() - grabY, width, height, list.width(), list.height(), guiScale());
+            place = place.movedTo(x - grabX, y - grabY, width, height, list.width(), list.height(), guiScale());
             return true;
         }
         if (resizing) {
             // The size at which the corner is nearest to the mouse.
             ListPlace.Box box = box();
-            int wanted = (int) Math.round((event.x() - box.left()) / list.width() * guiScale());
+            int wanted = (int) Math.round((x - box.left()) / list.width() * guiScale());
             resize(Math.max(1, wanted) - Math.round(box.scale() * guiScale()));
             return true;
         }
-        return super.mouseDragged(event, dx, dy);
+        return super.mouseDragged(x, y, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean mouseReleased(double x, double y, int button) {
         moving = false;
         resizing = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(x, y, button);
     }
 
     @Override
@@ -161,7 +160,7 @@ public final class MoveListScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 
     @Override

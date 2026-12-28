@@ -24,8 +24,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.HashOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -48,7 +47,7 @@ final class ContentsTests {
 
     private static CompoundTag parse(String data) {
         try {
-            return TagParser.parseCompoundFully(data);
+            return TagParser.parseTag(data);
         } catch (CommandSyntaxException e) {
             throw new IllegalArgumentException(data, e);
         }
@@ -70,7 +69,7 @@ final class ContentsTests {
         List<BookContents.Saved> saved = new ArrayList<>();
         List<BookContents.Opened> opened = new ArrayList<>();
         for (int i = 0; i < BookContents.MAX_SAVED; i++) {
-            saved.add(new BookContents.Saved(Identifier.parse(longId("item", i)), CustomData.EMPTY, BookContents.MAX_AMOUNT,
+            saved.add(new BookContents.Saved(ResourceLocation.parse(longId("item", i)), CustomData.EMPTY, BookContents.MAX_AMOUNT,
                     ref(longId("saved", i))));
         }
         for (int i = 0; i < BookContents.MAX_OPENED; i++) {
@@ -89,8 +88,6 @@ final class ContentsTests {
             sameStack(helper, loaded, book, "the loaded book");
             equal(helper, loaded.get(ModContent.contents()), sample(), "the list");
             equal(helper, throughNetwork(sample()), sample(), "the list sent");
-            // The game compares items of the two sides by a hash made with this codec.
-            helper.assertTrue(BookContents.CODEC.encodeStart(HashOps.CRC32C_INSTANCE, sample()).isSuccess(), "no hash");
             helper.succeed();
         });
         tests.put("unknown_item_survives", helper -> {
@@ -106,7 +103,7 @@ final class ContentsTests {
             EditPayload.CODEC.encode(buffer, new EditPayload(0, contents));
             equal(helper, save(EditPayload.CODEC.decode(buffer).contents()), data, "the data edited and saved again");
             var registries = helper.getLevel().registryAccess();
-            equal(helper, contents.saved().get(0).unknownId(), Identifier.parse("gonemod:widget"), "the missing id");
+            equal(helper, contents.saved().get(0).unknownId(), ResourceLocation.parse("gonemod:widget"), "the missing id");
             helper.assertTrue(contents.saved().get(0).stack(registries).isEmpty(), "a missing item has a stack");
             helper.assertTrue(contents.saved().get(1).unknownId() == null, "the piston is missing");
             helper.assertTrue(contents.saved().get(1).stack(registries).is(Items.PISTON), "the piston has no stack");
@@ -150,7 +147,7 @@ final class ContentsTests {
             // Item data has no limit of its own, so the size as a whole must have one.
             CompoundTag big = new CompoundTag();
             big.putString("minecraft:item_name", "x".repeat(GAME_LIMIT));
-            var heavy = new BookContents.Saved(Identifier.parse("minecraft:stick"), CustomData.of(big), 1, ref("minecraft:stick"));
+            var heavy = new BookContents.Saved(ResourceLocation.parse("minecraft:stick"), CustomData.of(big), 1, ref("minecraft:stick"));
             helper.assertFalse(new BookContents(BookContents.VERSION, List.of(heavy), List.of()).valid(), "a huge item is accepted");
             equal(helper, sample().withSaved(heavy), sample(), "the list after adding a huge item");
             helper.succeed();

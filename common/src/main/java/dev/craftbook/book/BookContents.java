@@ -9,14 +9,15 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.jspecify.annotations.Nullable;
@@ -61,7 +62,7 @@ public record BookContents(int version, List<Saved> saved, List<Opened> opened, 
 
     private static DataResult<BookContents> read(CompoundTag data) {
         DataResult<BookContents> current = CURRENT_CODEC.parse(NbtOps.INSTANCE, data);
-        int version = data.getIntOr("version", VERSION);
+        int version = data.contains("version", Tag.TAG_ANY_NUMERIC) ? data.getInt("version") : VERSION;
         if (version <= VERSION) {
             return current;
         }
@@ -155,23 +156,23 @@ public record BookContents(int version, List<Saved> saved, List<Opened> opened, 
      *
      * @param data the item's own data as the game saves it, such as an enchantment on a book
      */
-    public record Saved(Identifier id, CustomData data, int amount, RecipeRef recipe) {
+    public record Saved(ResourceLocation id, CustomData data, int amount, RecipeRef recipe) {
         private static final StreamCodec<ByteBuf, CustomData> DATA_STREAM_CODEC =
                 ByteBufCodecs.COMPOUND_TAG.map(CustomData::of, CustomData::copyTag);
         public static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Identifier.CODEC.fieldOf("id").forGetter(Saved::id),
+                ResourceLocation.CODEC.fieldOf("id").forGetter(Saved::id),
                 CustomData.CODEC.optionalFieldOf("components", CustomData.EMPTY).forGetter(Saved::data),
                 Codec.INT.fieldOf("amount").forGetter(Saved::amount),
                 RecipeRef.CODEC.fieldOf("recipe").forGetter(Saved::recipe)
         ).apply(instance, Saved::new));
         public static final StreamCodec<ByteBuf, Saved> STREAM_CODEC = StreamCodec.composite(
-                Identifier.STREAM_CODEC, Saved::id,
+                ResourceLocation.STREAM_CODEC, Saved::id,
                 DATA_STREAM_CODEC, Saved::data,
                 ByteBufCodecs.VAR_INT, Saved::amount,
                 RecipeRef.STREAM_CODEC, Saved::recipe,
                 Saved::new);
 
-        public static Saved of(ItemStack item, int amount, RecipeRef recipe, HolderGetter.Provider registries) {
+        public static Saved of(ItemStack item, int amount, RecipeRef recipe, HolderLookup.Provider registries) {
             CustomData data = DataComponentPatch.CODEC
                     .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), item.getComponentsPatch())
                     .resultOrPartial(error -> CraftBook.LOGGER.warn("Part of the data of {} cannot be kept: {}", item, error))
@@ -180,15 +181,16 @@ public record BookContents(int version, List<Saved> saved, List<Opened> opened, 
         }
 
         /** The id of an item that no mod in this game has, or null when the item exists. */
-        public @Nullable Identifier unknownId() {
+        public @Nullable ResourceLocation unknownId() {
             return BuiltInRegistries.ITEM.containsKey(id) ? null : id;
         }
 
         /** One of the item. Empty when the item, or something its data needs, is not in this game. Reads the data each time. */
-        public ItemStack stack(HolderGetter.Provider registries) {
-            return BuiltInRegistries.ITEM.get(id).flatMap(item -> DataComponentPatch.CODEC
+        public ItemStack stack(HolderLookup.Provider registries) {
+            return BuiltInRegistries.ITEM.getHolder(id).flatMap(item -> DataComponentPatch.CODEC
                             .parse(registries.createSerializationContext(NbtOps.INSTANCE), data.copyTag())
-                            .flatMap(patch -> ItemStack.validateStrict(new ItemStack(item, 1, patch))).result())
+                            .map(patch -> new ItemStack(item, 1, patch))
+                            .flatMap(stack -> ItemStack.validateComponents(stack.getComponents()).map(fine -> stack)).result())
                     .orElse(ItemStack.EMPTY);
         }
 

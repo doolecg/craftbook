@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 final class ConfigTests {
@@ -77,7 +78,7 @@ final class ConfigTests {
                     Files.delete(folder);
                 }
             } catch (IOException e) {
-                throw helper.assertionException("files: " + e);
+                throw new GameTestAssertException("files: " + e);
             }
             helper.succeed();
         };

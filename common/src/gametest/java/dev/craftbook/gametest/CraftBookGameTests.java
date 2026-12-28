@@ -1,16 +1,18 @@
 package dev.craftbook.gametest;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
 
-/** The in-game tests of the shared code. Each loader registers every entry of {@link #ALL}. */
+/** The in-game tests of the shared code. */
 public final class CraftBookGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
-    public static final Map<String, Consumer<GameTestHelper>> ALL = Collections.unmodifiableMap(TESTS);
-    public static final int MAX_TICKS = 200;
+    private static final String EMPTY = "craftbook_test:empty";
+    private static final int MAX_TICKS = 200;
 
     static {
         ItemTests.addTo(TESTS);
@@ -20,6 +22,17 @@ public final class CraftBookGameTests {
         ConfigTests.addTo(TESTS);
     }
 
-    private CraftBookGameTests() {
+    /** Public for Fabric, which makes one of these. */
+    public CraftBookGameTests() {
+    }
+
+    /** Each loader hands this class to the game, which then asks for the tests. */
+    @GameTestGenerator
+    public static List<TestFunction> all() {
+        return TESTS.entrySet().stream().map(test -> function(test.getKey(), test.getValue())).toList();
+    }
+
+    public static TestFunction function(String name, Consumer<GameTestHelper> test) {
+        return new TestFunction("craftbook", name, EMPTY, MAX_TICKS, 0, true, test);
     }
 }

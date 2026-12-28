@@ -2,6 +2,7 @@
   "required": true,
   "package": "dev.craftbook.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LecternBlockEntityMixin"],
+  "mixins": ["LecternBlockEntityMixin", "SmithingTransformRecipeAccessor", "SmithingTrimRecipeAccessor"],
+  "client": ["ClientPacketListenerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

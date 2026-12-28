@@ -5,7 +5,7 @@ import dev.craftbook.item.CraftBookItem;
 import dev.craftbook.lectern.LecternBookMenu;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -16,11 +16,11 @@ import net.minecraft.world.item.Item;
  * refuses new items before that.
  */
 public final class ModContent {
-    public static final Identifier BOOK_ID = CraftBook.id("craftbook");
+    public static final ResourceLocation BOOK_ID = CraftBook.id("craftbook");
     public static final ResourceKey<CreativeModeTab> TAB =
-            ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities"));
-    public static final Identifier CONTENTS_ID = CraftBook.id("contents");
-    public static final Identifier LECTERN_ID = CraftBook.id("lectern");
+            ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("tools_and_utilities"));
+    public static final ResourceLocation CONTENTS_ID = CraftBook.id("contents");
+    public static final ResourceLocation LECTERN_ID = CraftBook.id("lectern");
     private static Item book;
     private static DataComponentType<BookContents> contents;
     private static MenuType<LecternBookMenu> lecternMenu;
@@ -29,7 +29,7 @@ public final class ModContent {
     }
 
     public static Item createBook() {
-        book = new CraftBookItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BOOK_ID)).stacksTo(1));
+        book = new CraftBookItem(new Item.Properties().stacksTo(1));
         return book;
     }
 

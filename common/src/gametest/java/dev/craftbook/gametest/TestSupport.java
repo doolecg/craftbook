@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
@@ -22,11 +22,11 @@ final class TestSupport {
     }
 
     static RecipeRef ref(String recipe) {
-        return new RecipeRef(Identifier.parse(recipe), 0);
+        return new RecipeRef(ResourceLocation.parse(recipe), 0);
     }
 
     static BookContents.Saved saved(String item, int amount) {
-        return new BookContents.Saved(Identifier.parse(item), CustomData.EMPTY, amount, ref(item));
+        return new BookContents.Saved(ResourceLocation.parse(item), CustomData.EMPTY, amount, ref(item));
     }
 
     /** Two saved items and one that is broken down. */

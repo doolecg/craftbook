@@ -15,6 +15,16 @@ sourceSets {
     }
 }
 
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Minecraft brings it itself from 1.21.9 on.
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    gametestCompileOnly 'org.jspecify:jspecify:1.0.0'
+}
+
 neoForge {
     version = neoforge_version
     addModdingDependenciesTo(sourceSets.gametest)
