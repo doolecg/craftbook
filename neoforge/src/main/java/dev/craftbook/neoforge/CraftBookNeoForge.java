@@ -2,6 +2,8 @@ package dev.craftbook.neoforge;
 
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
+import dev.craftbook.book.CarriedBooks;
+import dev.craftbook.network.CarriedPayload;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.network.RecipesPayload;
 import dev.craftbook.recipe.RecipePieces;
@@ -16,6 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -29,8 +32,9 @@ public final class CraftBookNeoForge {
             event.register(Registries.MENU, ModContent.LECTERN_ID, ModContent::createLecternMenu);
         });
         // Optional, so that a player with the mod can join a server without it.
-        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1").optional()
+        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("2").optional()
                 .playToClient(RecipesPayload.TYPE, RecipesPayload.CODEC)
+                .playToClient(CarriedPayload.TYPE, CarriedPayload.CODEC)
                 .playToServer(EditPayload.TYPE, EditPayload.CODEC,
                         (edit, context) -> BookEdits.apply((ServerPlayer) context.player(), edit)));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, event -> {
@@ -42,5 +46,6 @@ public final class CraftBookNeoForge {
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event ->
                 RecipePieces.send(event.getPlayerList().getServer(), event.getRelevantPlayers().toList()));
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> RecipePieces.clear());
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> CarriedBooks.tick(event.getServer()));
     }
 }

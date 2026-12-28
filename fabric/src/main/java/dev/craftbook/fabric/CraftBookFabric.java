@@ -2,6 +2,8 @@ package dev.craftbook.fabric;
 
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
+import dev.craftbook.book.CarriedBooks;
+import dev.craftbook.network.CarriedPayload;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.network.RecipesPayload;
 import dev.craftbook.recipe.RecipePieces;
@@ -10,6 +12,7 @@ import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
@@ -28,6 +31,8 @@ public final class CraftBookFabric implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(ModContent.TAB)
                 .register(output -> output.insertAfter(Items.WRITABLE_BOOK, ModContent.book()));
         PayloadTypeRegistry.clientboundPlay().register(RecipesPayload.TYPE, RecipesPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CarriedPayload.TYPE, CarriedPayload.CODEC);
+        ServerTickEvents.END_SERVER_TICK.register(CarriedBooks::tick);
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS
                 .register((player, joined) -> RecipePieces.send(player.level().getServer(), List.of(player)));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> RecipePieces.clear());

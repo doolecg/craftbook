@@ -19,7 +19,7 @@ public final class MoveListScreen extends Screen {
 
     private final @Nullable Screen parent;
     private ListPlace place = CraftBookClient.config().listPlace();
-    private MissingList list = MissingList.example();
+    private MissingList list = MissingList.example(CraftBookClient.config().ticks());
     private boolean moving;
     private boolean resizing;
     /** From the corner of the list to the mouse. */
@@ -63,8 +63,9 @@ public final class MoveListScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        MissingList missing = MissingList.of(CraftBookClient.offHand());
-        list = missing.empty() ? MissingList.example() : missing;
+        boolean ticks = CraftBookClient.config().ticks();
+        MissingList missing = MissingList.of(CraftBookClient.view(), ticks);
+        list = missing.empty() ? MissingList.example(ticks) : missing;
         ListPlace.Box box = box();
         list.draw(graphics, box);
         int left = Math.max(0, box.left() - 1);

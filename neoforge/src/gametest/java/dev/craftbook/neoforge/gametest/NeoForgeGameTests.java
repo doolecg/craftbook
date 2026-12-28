@@ -4,6 +4,7 @@ import dev.craftbook.book.RecipeRef;
 import dev.craftbook.gametest.CraftBookGameTests;
 import dev.craftbook.recipe.BookList;
 import dev.craftbook.recipe.RecipeEntry;
+import dev.craftbook.recipe.RecipeIndex;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -15,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class NeoForgeGameTests {
     static final String MOD_ID = "craftbook_test";
     private static final String WORN_TOOL = "worn_tool_stays_in_the_grid";
+    private static final String ENDLESS = "endless_data_costs_no_recipes";
 
     public NeoForgeGameTests(IEventBus modBus) {
         DeferredRegister<Consumer<GameTestHelper>> functions = DeferredRegister.create(Registries.TEST_FUNCTION, MOD_ID);
@@ -44,17 +47,37 @@ public final class NeoForgeGameTests {
             helper.assertTrue(parts.getFirst().returned() && !parts.getLast().returned(), "the hammer should stay: " + parts);
             helper.succeed();
         });
+        DeferredRegister.DataComponents components = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+        var data = components.<Endless>registerComponentType("endless", builder -> builder.persistent(Endless.CODEC));
+        components.register(modBus);
+        functions.register(ENDLESS, () -> helper -> {
+            ItemStack endless = new ItemStack(Items.STICK);
+            endless.set(data.get(), Endless.VALUE);
+            var first = recipe("endless", new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(endless)));
+            var second = recipe("good", new SlotDisplay.ItemSlotDisplay(Items.IRON_NUGGET.builtInRegistryHolder()));
+            var index = RecipeIndex.of(List.of(first, second), helper.getLevel().registryAccess());
+            helper.assertTrue(index.makes(endless.copy()).equals(List.of(first)), "the item with endless data is lost");
+            helper.assertTrue(index.makes(new ItemStack(Items.IRON_NUGGET)).equals(List.of(second)), "the other recipe is lost");
+            helper.succeed();
+        });
         functions.register(modBus);
+        NeoForgeModPlaces.add();
         modBus.addListener(RegisterGameTestsEvent.class, event -> {
             var environment = event.registerEnvironment(id("default"));
             List<String> names = new ArrayList<>(CraftBookGameTests.ALL.keySet());
             names.add(WORN_TOOL);
+            names.add(ENDLESS);
             for (String name : names) {
                 event.registerTest(id(name), new FunctionGameTestInstance(
                         ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                         new TestData<>(environment, id("empty"), CraftBookGameTests.MAX_TICKS, 0, true)));
             }
         });
+    }
+
+    private static RecipeEntry recipe(String name, SlotDisplay result) {
+        return new RecipeEntry(new RecipeRef(id(name), 0), new ShapelessCraftingRecipeDisplay(
+                List.of(new SlotDisplay.ItemSlotDisplay(Items.DIRT.builtInRegistryHolder())), result, SlotDisplay.Empty.INSTANCE));
     }
 
     /** Says only by its stack what is left of it, which NeoForge allows. */

@@ -15,6 +15,21 @@ sourceSets {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    // Optional for players: slots and backpacks that a book can be in.
+    compileOnly "maven.modrinth:trinkets-updated:${trinkets_version}"
+    compileOnly "maven.modrinth:travelersbackpack:${travelers_backpack_neoforge_version}"
+    gametestCompileOnly "maven.modrinth:trinkets-updated:${trinkets_version}"
+    gametestCompileOnly "maven.modrinth:travelersbackpack:${travelers_backpack_neoforge_version}"
+}
+
 neoForge {
     version = neoforge_version
     addModdingDependenciesTo(sourceSets.gametest)
@@ -70,6 +85,12 @@ processResources {
 // Without this the server console ignores what is typed, "stop" included.
 tasks.matching { it.name == 'runServer' }.configureEach {
     standardInput = System.in
+}
+
+// Slots of other mods keep the book of the last run otherwise.
+tasks.matching { it.name == 'runClientDrive' }.configureEach {
+    def players = file('run/drive/saves/drive/players')
+    doFirst { players.deleteDir() }
 }
 
 jar {

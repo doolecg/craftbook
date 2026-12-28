@@ -5,13 +5,16 @@ import dev.craftbook.CraftBook;
 import dev.craftbook.CraftBookConfig;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.book.RecipeRef;
 import dev.craftbook.client.BookScreen;
+import dev.craftbook.client.CraftBookClient;
 import dev.craftbook.client.LecternBookScreen;
 import dev.craftbook.client.MoveListScreen;
 import dev.craftbook.client.SettingsScreen;
 import dev.craftbook.core.Line;
 import dev.craftbook.core.ListPlace;
+import dev.craftbook.gametest.OtherModPlaces;
 import dev.craftbook.recipe.RecipeEntry;
 import dev.craftbook.recipe.RecipeIndex;
 import java.util.ArrayList;
@@ -35,6 +38,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
@@ -53,6 +57,7 @@ public final class BookClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext client) {
         context = client;
+        client.runOnClient(minecraft -> minecraft.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0));
         guiScale(GUI_SCALE);
         settingsWithoutWorld();
         try (TestSingleplayerContext world = client.worldBuilder().create()) {
@@ -75,6 +80,8 @@ public final class BookClientTest implements FabricClientGameTest {
             missing();
             recipeGone();
             lectern();
+            tabs();
+            carried();
             settings();
         }
         onServer();
@@ -88,7 +95,7 @@ public final class BookClientTest implements FabricClientGameTest {
     private void settingsWithoutWorld() {
         context.setScreen(BookClientTest::settingsScreen);
         context.waitTicks(3);
-        click(320, 72);
+        click(320, 122);
         check(screen() instanceof SettingsScreen, "Move list without a world opened " + screen());
         context.setScreen(TitleScreen::new);
     }
@@ -175,7 +182,7 @@ public final class BookClientTest implements FabricClientGameTest {
         context.waitTicks(2);
         picture("3-broken-down");
         expect("621/60", "141/30", "828/200", "307/64", "207/207", "256/0", "64/12", "20/0");
-        planks = onServer(player -> player.getMainHandItem().get(ModContent.contents()).opened().getFirst().ingredient());
+        planks = onServer(player -> player.getMainHandItem().get(ModContent.contents()).list().opened().getFirst().ingredient());
         // Another wood, and oak again.
         click(406, 157);
         check(lines().get(1).endsWith("/0"), "another wood should need logs that are not there: " + lines());
@@ -255,11 +262,11 @@ public final class BookClientTest implements FabricClientGameTest {
         server.runOnServer(minecraft -> {
             ServerPlayer player = minecraft.getPlayerList().getPlayers().getFirst();
             BookContents contents = player.getOffhandItem().get(ModContent.contents());
-            List<BookContents.Saved> saved = new ArrayList<>(contents.saved().subList(0, 1));
+            List<BookContents.Saved> saved = new ArrayList<>(contents.list().saved().subList(0, 1));
             Identifier gone = Identifier.fromNamespaceAndPath("gonemod", "widget");
             saved.add(new BookContents.Saved(gone, CustomData.EMPTY, 3, new RecipeRef(gone, 0)));
-            player.getOffhandItem().set(ModContent.contents(), new BookContents(BookContents.VERSION, saved,
-                    List.of(new BookContents.Opened(planks, new RecipeRef(gone, 0)))));
+            player.getOffhandItem().set(ModContent.contents(), BookContents.of(new ItemList(contents.list().id(), "", saved,
+                    List.of(new BookContents.Opened(planks, new RecipeRef(gone, 0))))));
         });
         context.waitTicks(5);
         use();
@@ -329,11 +336,102 @@ public final class BookClientTest implements FabricClientGameTest {
         check(!left && !saved().isEmpty(), "the book was not taken: " + saved());
     }
 
+    /** The tabs of the creative menu on the left, and a second list on the right. */
+    private void tabs() {
+        // A book used on the lectern goes back on it.
+        command("setblock 0 -60 2 air");
+        command("tp @a 0.5 -60 0.5 0 60");
+        context.waitTicks(10);
+        open();
+        click(161, 24);
+        point(187, 24);
+        context.waitTicks(2);
+        picture("13-tab");
+        click(210, 80);
+        context.getInput().typeChars("#planks");
+        point(20, 20);
+        context.waitTicks(2);
+        picture("13b-search");
+        click(135, 24);
+        List<String> first = saved();
+        click(375, 24);
+        click(350, 74);
+        context.getInput().typeChars("Beacon");
+        click(488, 74);
+        add("beacon", 2);
+        check(contents().active() == 1 && contents().list().name().equals("Beacon"), "the second list is " + contents());
+        point(375, 24);
+        context.waitTicks(2);
+        picture("14-second-list");
+        // Deleting the active list makes another one active.
+        context.getInput().holdShift();
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+        context.getInput().releaseShift();
+        check(contents().lists().size() == 1 && saved().equals(first), "after deleting the second list: " + contents());
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+    }
+
+    private BookContents contents() {
+        return onServer(player -> player.getMainHandItem().getOrDefault(ModContent.contents(), BookContents.EMPTY));
+    }
+
+    /** The list while the book is in no hand, the key for it, and what is said while gathering. */
+    private void carried() {
+        onServer(player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(20, OtherModPlaces.book("minecraft:piston", 1));
+            return null;
+        });
+        command("tp @a 0.5 -60 0.5 0 0");
+        context.waitTicks(10);
+        check(listed().equals(List.of(1)), "from the inventory the list has " + listed());
+        picture("15-in-inventory");
+        for (boolean on : new boolean[] {false, true}) {
+            context.getInput().pressKey(InputConstants.KEY_N);
+            context.waitTicks(3);
+            check(CraftBookConfig.load(CraftBook.platform().configDir().resolve("craftbook.json")).list() == on, "the key did not switch the list to " + on);
+        }
+        command("give @a cobblestone 4");
+        context.waitTicks(20);
+        command("clear @a cobblestone");
+        List.of("oak_planks 3", "iron_ingot 1", "redstone 1").forEach(items -> command("give @a " + items));
+        context.waitTicks(20);
+        // With the notes in the corner.
+        context.takeScreenshot("15b-complete");
+        int amount = 1;
+        for (var place : OtherModPlaces.ALL.entrySet()) {
+            int expected = ++amount;
+            onServer(player -> {
+                player.getInventory().clearContent();
+                place.getValue().accept(player, OtherModPlaces.book("minecraft:piston", expected));
+                return null;
+            });
+            context.waitTicks(20);
+            check(listed().equals(List.of(expected)), place.getKey() + ": the list has " + listed());
+            picture("16-" + place.getKey());
+            CraftBook.LOGGER.info("LOOKED FOR THE BOOK IN {}", place.getKey());
+        }
+    }
+
+    /** The amounts on the list the client shows. */
+    private List<Integer> listed() {
+        return context.computeOnClient(minecraft -> {
+            try {
+                var field = CraftBookClient.class.getDeclaredField("source");
+                field.setAccessible(true);
+                return ((ItemList) field(field.get(null), "list")).saved().stream().map(BookContents.Saved::amount).toList();
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
     private void settings() {
         context.setScreen(BookClientTest::settingsScreen);
         context.waitTicks(3);
         picture("10-settings");
-        click(320, 72);
+        click(320, 122);
         context.waitForScreen(MoveListScreen.class);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(SettingsScreen.class);
@@ -461,7 +559,7 @@ public final class BookClientTest implements FabricClientGameTest {
     private List<String> saved() {
         return onServer(player -> player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.is(ModContent.book())).findFirst()
                 .orElse(player.getOffhandItem()).getOrDefault(ModContent.contents(), BookContents.EMPTY)
-                .saved().stream().map(row -> row.id() + " " + row.amount()).toList());
+                .list().saved().stream().map(row -> row.id() + " " + row.amount()).toList());
     }
 
     private ItemStack chosen() {
