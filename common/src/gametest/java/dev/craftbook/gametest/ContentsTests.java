@@ -10,6 +10,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.network.EditPayload;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -59,6 +60,10 @@ final class ContentsTests {
         return BookContents.STREAM_CODEC.decode(buffer);
     }
 
+    private static BookContents book(List<BookContents.Saved> saved, List<BookContents.Opened> opened) {
+        return BookContents.of(new ItemList(1, "", saved, opened));
+    }
+
     /** An id of exactly the length that is asked for. */
     private static String longId(String start, int number) {
         String end = start + number;
@@ -68,14 +73,14 @@ final class ContentsTests {
     private static BookContents largest() {
         List<BookContents.Saved> saved = new ArrayList<>();
         List<BookContents.Opened> opened = new ArrayList<>();
-        for (int i = 0; i < BookContents.MAX_SAVED; i++) {
+        for (int i = 0; i < ItemList.MAX_SAVED; i++) {
             saved.add(new BookContents.Saved(ResourceLocation.parse(longId("item", i)), CustomData.EMPTY, BookContents.MAX_AMOUNT,
                     ref(longId("saved", i))));
         }
-        for (int i = 0; i < BookContents.MAX_OPENED; i++) {
+        for (int i = 0; i < ItemList.MAX_OPENED; i++) {
             opened.add(new BookContents.Opened(String.format("%016x", i), ref(longId("opened", i))));
         }
-        return new BookContents(BookContents.VERSION, saved, opened);
+        return book(saved, opened);
     }
 
     static void addTo(Map<String, Consumer<GameTestHelper>> tests) {
@@ -92,10 +97,10 @@ final class ContentsTests {
         });
         tests.put("unknown_item_survives", helper -> {
             CompoundTag data = parse("""
-                    {version:1,saved:[{id:"gonemod:widget",components:{"gonemod:charge":{level:7b,tiers:[1L,2L]}},amount:5,
+                    {version:2,lists:[{id:5,name:"Old",saved:[{id:"gonemod:widget",components:{"gonemod:charge":{level:7b,tiers:[1L,2L]}},amount:5,
                     recipe:{recipe:"gonemod:widget_from_gears",display:1}},
                     {id:"minecraft:piston",amount:16,recipe:{recipe:"gonemod:cheap_piston"}}],
-                    opened:[{ingredient:"0123456789abcdef",recipe:{recipe:"gonemod:gear"}}]}""");
+                    opened:[{ingredient:"0123456789abcdef",recipe:{recipe:"gonemod:gear"}}]}]}""");
             BookContents contents = load(data);
             equal(helper, save(contents), data, "the data saved again");
             equal(helper, save(throughNetwork(contents)), data, "the data sent and saved again");
@@ -103,10 +108,39 @@ final class ContentsTests {
             EditPayload.CODEC.encode(buffer, new EditPayload(0, contents));
             equal(helper, save(EditPayload.CODEC.decode(buffer).contents()), data, "the data edited and saved again");
             var registries = helper.getLevel().registryAccess();
-            equal(helper, contents.saved().get(0).unknownId(), ResourceLocation.parse("gonemod:widget"), "the missing id");
-            helper.assertTrue(contents.saved().get(0).stack(registries).isEmpty(), "a missing item has a stack");
-            helper.assertTrue(contents.saved().get(1).unknownId() == null, "the piston is missing");
-            helper.assertTrue(contents.saved().get(1).stack(registries).is(Items.PISTON), "the piston has no stack");
+            equal(helper, contents.list().saved().get(0).unknownId(), ResourceLocation.parse("gonemod:widget"), "the missing id");
+            helper.assertTrue(contents.list().saved().get(0).stack(registries).isEmpty(), "a missing item has a stack");
+            helper.assertTrue(contents.list().saved().get(1).unknownId() == null, "the piston is missing");
+            helper.assertTrue(contents.list().saved().get(1).stack(registries).is(Items.PISTON), "the piston has no stack");
+            helper.succeed();
+        });
+        tests.put("a_book_from_before_has_one_list", helper -> {
+            BookContents contents = load(parse("""
+                    {version:1,saved:[{id:"minecraft:piston",amount:16,recipe:{recipe:"minecraft:piston"}}],
+                    opened:[{ingredient:"0123456789abcdef",recipe:{recipe:"minecraft:oak_planks"}}]}"""));
+            helper.assertTrue(contents.valid() && contents.lists().size() == 1 && contents.active() == 0, "read as " + contents);
+            equal(helper, contents.list().saved(), List.of(saved("minecraft:piston", 16)), "the items");
+            equal(helper, contents.list().opened().size(), 1, "the parts that are broken down");
+            equal(helper, load(save(contents)), contents, "the book saved again");
+            helper.succeed();
+        });
+        tests.put("lists_are_added_activated_and_deleted", helper -> {
+            ItemList second = new ItemList(8, "Beacon", List.of(saved("minecraft:beacon", 1)), List.of());
+            BookContents two = sample().withNew(second);
+            equal(helper, two.list(), sample().list(), "the active list after adding one");
+            equal(helper, two.activate(1).list(), second, "the active list");
+            equal(helper, load(save(two.activate(1))), two.activate(1), "the book saved again");
+            equal(helper, throughNetwork(two.activate(1)), two.activate(1), "the book sent");
+            equal(helper, two.activate(1).without(0), BookContents.of(second), "without the list before the active one");
+            equal(helper, two.activate(1).without(1), sample(), "without the active list");
+            equal(helper, sample().without(0), BookContents.EMPTY, "without the only list");
+            BookContents full = sample();
+            for (int i = 1; i < BookContents.MAX_LISTS; i++) {
+                full = full.withNew(second.withId(100 + i));
+            }
+            equal(helper, full.lists().size(), BookContents.MAX_LISTS, "lists in a full book");
+            equal(helper, full.withNew(second), full, "a full book with one more");
+            equal(helper, second.named("x".repeat(ItemList.MAX_NAME + 1)), second, "a list with a long name");
             helper.succeed();
         });
         tests.put("item_data_is_kept", helper -> {
@@ -114,26 +148,26 @@ final class ContentsTests {
             ItemStack named = new ItemStack(Items.DIAMOND_SWORD);
             named.set(DataComponents.CUSTOM_NAME, Component.literal("Sting"));
             var row = BookContents.Saved.of(named, 3, ref("minecraft:diamond_sword"), registries);
-            BookContents contents = load(save(BookContents.EMPTY.withSaved(row)));
-            sameStack(helper, contents.saved().getFirst().stack(registries), named, "the item");
-            equal(helper, contents.withSaved(saved("minecraft:diamond_sword", 1)).saved().size(), 2,
+            BookContents contents = load(save(BookContents.of(ItemList.EMPTY.withSaved(row))));
+            sameStack(helper, contents.list().saved().getFirst().stack(registries), named, "the item");
+            equal(helper, contents.list().withSaved(saved("minecraft:diamond_sword", 1)).saved().size(), 2,
                     "rows with a named and a plain sword");
             helper.succeed();
         });
         tests.put("newer_version_is_kept", helper -> {
             CompoundTag readable = parse("""
-                    {version:2,colour:"red",saved:[{id:"minecraft:piston",amount:16,note:"door",
-                    recipe:{recipe:"minecraft:piston",display:0}}],opened:[]}""");
-            CompoundTag strange = parse("{version:3,saved:{piston:16}}");
+                    {version:3,colour:"red",lists:[{saved:[{id:"minecraft:piston",amount:16,note:"door",
+                    recipe:{recipe:"minecraft:piston",display:0}}],opened:[]}]}""");
+            CompoundTag strange = parse("{version:4,lists:{piston:16}}");
             for (CompoundTag data : List.of(readable, strange)) {
                 BookContents contents = load(data);
                 equal(helper, save(contents), data, "the data saved again");
                 equal(helper, save(throughNetwork(contents)), data, "the data sent and saved again");
-                equal(helper, contents.withSaved(saved("minecraft:lectern", 1)), contents, "a newer list that was added to");
-                equal(helper, contents.withAmount(0, 0), contents, "a newer list that was cut");
+                equal(helper, contents.with(0, contents.list().withSaved(saved("minecraft:lectern", 1))), contents, "a newer book that was added to");
+                equal(helper, contents.withNew(ItemList.EMPTY), contents, "a newer book with a new list");
                 helper.assertFalse(contents.valid(), "a newer list may be sent as an edit");
             }
-            equal(helper, load(readable).saved().size(), 1, "rows that can still be read");
+            equal(helper, load(readable).list().saved().size(), 1, "rows that can still be read");
             helper.succeed();
         });
         tests.put("largest_fits", helper -> {
@@ -148,44 +182,44 @@ final class ContentsTests {
             CompoundTag big = new CompoundTag();
             big.putString("minecraft:item_name", "x".repeat(GAME_LIMIT));
             var heavy = new BookContents.Saved(ResourceLocation.parse("minecraft:stick"), CustomData.of(big), 1, ref("minecraft:stick"));
-            helper.assertFalse(new BookContents(BookContents.VERSION, List.of(heavy), List.of()).valid(), "a huge item is accepted");
-            equal(helper, sample().withSaved(heavy), sample(), "the list after adding a huge item");
+            helper.assertFalse(book(List.of(heavy), List.of()).valid(), "a huge item is accepted");
+            equal(helper, sample().with(0, sample().list().withSaved(heavy)), sample(), "the list after adding a huge item");
             helper.succeed();
         });
         tests.put("limits", helper -> {
             BookContents largest = largest();
-            var many = new ArrayList<>(largest.saved());
+            var many = new ArrayList<>(largest.list().saved());
             many.add(saved("minecraft:piston", 1));
-            var deep = new ArrayList<>(largest.opened());
+            var deep = new ArrayList<>(largest.list().opened());
             deep.add(new BookContents.Opened("ffffffffffffffff", ref("minecraft:piston")));
-            helper.assertFalse(new BookContents(BookContents.VERSION, many, List.of()).valid(), "101 items are accepted");
-            helper.assertFalse(new BookContents(BookContents.VERSION, List.of(), deep).valid(), "129 opened parts are accepted");
+            helper.assertFalse(book(many, List.of()).valid(), "101 items are accepted");
+            helper.assertFalse(book(List.of(), deep).valid(), "129 opened parts are accepted");
             for (int amount : new int[] {-1, 0, 100_000}) {
-                helper.assertFalse(new BookContents(BookContents.VERSION, List.of(saved("minecraft:piston", amount)), List.of()).valid(),
+                helper.assertFalse(book(List.of(saved("minecraft:piston", amount)), List.of()).valid(),
                         "an amount of " + amount + " is accepted");
             }
-            equal(helper, largest.withSaved(saved("minecraft:piston", 1)), largest, "a full list that was added to");
-            equal(helper, largest.open("ffffffffffffffff", ref("minecraft:piston")), largest, "a list with a 129th opened part");
+            equal(helper, largest.list().withSaved(saved("minecraft:piston", 1)), largest.list(), "a full list that was added to");
+            equal(helper, largest.list().open("ffffffffffffffff", ref("minecraft:piston")), largest.list(), "a list with a 129th opened part");
 
-            BookContents one = BookContents.EMPTY.withSaved(saved("minecraft:piston", 99_990));
+            ItemList one = ItemList.EMPTY.withSaved(saved("minecraft:piston", 99_990));
             equal(helper, one.withSaved(saved("minecraft:piston", 20)).saved().getFirst().amount(), 99_999, "the amount after adding");
             equal(helper, one.withSaved(saved("minecraft:piston", Integer.MAX_VALUE)).saved().getFirst().amount(), 99_999,
                     "the amount after adding far too many");
             equal(helper, one.withSaved(saved("minecraft:piston", -5)), one, "a list after adding less than nothing");
             equal(helper, one.withAmount(0, 100_000).saved().getFirst().amount(), 99_999, "the amount that was set");
-            equal(helper, one.withAmount(0, 0), BookContents.EMPTY, "the list without its only row");
+            equal(helper, one.withAmount(0, 0), ItemList.EMPTY, "the list without its only row");
             equal(helper, one.withAmount(1, 5), one, "a list with an amount for a row it does not have");
-            equal(helper, BookContents.EMPTY.withSaved(saved("minecraft:lectern", 100_000)).saved().getFirst().amount(), 99_999,
+            equal(helper, ItemList.EMPTY.withSaved(saved("minecraft:lectern", 100_000)).saved().getFirst().amount(), 99_999,
                     "the amount of a new row");
             helper.succeed();
         });
         tests.put("same_item_adds", helper -> {
-            BookContents contents = BookContents.EMPTY.withSaved(saved("minecraft:piston", 16)).withSaved(saved("minecraft:piston", 4));
+            ItemList contents = ItemList.EMPTY.withSaved(saved("minecraft:piston", 16)).withSaved(saved("minecraft:piston", 4));
             equal(helper, contents.saved(), List.of(saved("minecraft:piston", 20)), "the rows");
             helper.succeed();
         });
         tests.put("open_replaces_and_close_removes", helper -> {
-            BookContents contents = BookContents.EMPTY.open("a", ref("minecraft:one")).open("b", ref("minecraft:two"))
+            ItemList contents = ItemList.EMPTY.open("a", ref("minecraft:one")).open("b", ref("minecraft:two"))
                     .open("a", ref("minecraft:three"));
             equal(helper, contents.opened(), List.of(new BookContents.Opened("a", ref("minecraft:three")),
                     new BookContents.Opened("b", ref("minecraft:two"))), "the opened parts");

@@ -20,6 +20,7 @@ public final class CraftBookGameTests {
         BookTests.addTo(TESTS);
         RecipeTests.addTo(TESTS);
         ConfigTests.addTo(TESTS);
+        CarriedTests.addTo(TESTS);
     }
 
     /** Public for Fabric, which makes one of these. */

@@ -17,12 +17,19 @@ sourceSets {
 
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
     // Minecraft brings it itself from 1.21.9 on.
     compileOnly 'org.jspecify:jspecify:1.0.0'
     gametestCompileOnly 'org.jspecify:jspecify:1.0.0'
+    // Optional for players: a backpack that a book can be in.
+    compileOnly "maven.modrinth:travelersbackpack:${travelers_backpack_neoforge_version}"
+    gametestCompileOnly "maven.modrinth:travelersbackpack:${travelers_backpack_neoforge_version}"
 }
 
 neoForge {

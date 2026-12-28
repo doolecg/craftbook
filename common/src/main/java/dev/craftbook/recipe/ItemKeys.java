@@ -1,5 +1,6 @@
 package dev.craftbook.recipe;
 
+import com.google.common.collect.MapMaker;
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -19,6 +20,8 @@ public final class ItemKeys {
     private static final char COMPONENTS = '#';
     /** For a component that was taken off the item. Nothing that is written looks like this. */
     private static final String REMOVED = "!";
+    /** For data of a mod that leads back to itself and so never ends. Trying each time would be slow. */
+    private static final Map<Object, String> ENDLESS = new MapMaker().weakKeys().makeMap();
 
     private ItemKeys() {
     }
@@ -59,6 +62,25 @@ public final class ItemKeys {
      * tells them apart just as well, but only until the game is closed.
      */
     private static String value(TypedDataComponent<?> component) {
-        return component.encodeValue(NbtOps.INSTANCE).result().map(Tag::toString).orElseGet(() -> String.valueOf(component.value().hashCode()));
+        String endless = ENDLESS.get(component.value());
+        if (endless != null) {
+            return endless;
+        }
+        try {
+            return component.encodeValue(NbtOps.INSTANCE).result().map(Tag::toString)
+                    .orElseGet(() -> String.valueOf(component.value().hashCode()));
+        } catch (StackOverflowError e) {
+            String own = String.valueOf(ownHash(component.value()));
+            ENDLESS.put(component.value(), own);
+            return own;
+        }
+    }
+
+    private static int ownHash(Object value) {
+        try {
+            return value.hashCode();
+        } catch (StackOverflowError e) {
+            return 0;
+        }
     }
 }

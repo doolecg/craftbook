@@ -2,6 +2,9 @@ package dev.craftbook.neoforge;
 
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
+import dev.craftbook.book.CarriedBooks;
+import dev.craftbook.client.CraftBookClient;
+import dev.craftbook.network.CarriedPayload;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.server.BookEdits;
 import net.minecraft.core.registries.Registries;
@@ -10,7 +13,9 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -24,7 +29,8 @@ public final class CraftBookNeoForge {
             event.register(Registries.MENU, ModContent.LECTERN_ID, ModContent::createLecternMenu);
         });
         // Optional, so that a player with the mod can join a server without it.
-        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1").optional()
+        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("2").optional()
+                .playToClient(CarriedPayload.TYPE, CarriedPayload.CODEC, (message, context) -> CraftBookClient.accept(message))
                 .playToServer(EditPayload.TYPE, EditPayload.CODEC,
                         (edit, context) -> BookEdits.apply((ServerPlayer) context.player(), edit)));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, event -> {
@@ -33,5 +39,6 @@ public final class CraftBookNeoForge {
                         CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
             }
         });
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> CarriedBooks.tick(event.getServer()));
     }
 }

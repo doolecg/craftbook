@@ -26,15 +26,17 @@ final class ConfigTests {
         tests.put("settings_are_read_back", inFolder((helper, file) -> {
             CraftBookConfig config = CraftBookConfig.load(file);
             config.setList(false);
+            config.setTicks(false);
+            config.setToasts(false);
             config.setListPlace(new ListPlace(0.25, 0.75, 67));
             config.save();
             CraftBookConfig again = CraftBookConfig.load(file);
-            helper.assertTrue(!again.list() && again.listPlace().equals(new ListPlace(0.25, 0.75, 67)), "read back " + again.listPlace());
+            helper.assertTrue(!again.list() && !again.ticks() && !again.toasts() && again.listPlace().equals(new ListPlace(0.25, 0.75, 67)), "read back " + again.listPlace());
         }));
         tests.put("settings_left_out_keep_defaults", inFolder((helper, file) -> {
             Files.writeString(file, "{\"list\": false}");
             CraftBookConfig config = CraftBookConfig.load(file);
-            helper.assertTrue(!config.list() && config.listPlace().equals(ListPlace.DEFAULT), "place " + config.listPlace());
+            helper.assertTrue(!config.list() && config.ticks() && config.toasts() && config.listPlace().equals(ListPlace.DEFAULT), "place " + config.listPlace());
         }));
         tests.put("settings_out_of_range_are_limited", inFolder((helper, file) -> {
             Files.writeString(file, "{\"listX\": -4, \"listY\": 1e300, \"listSize\": 2000000000}");

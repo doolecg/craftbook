@@ -6,12 +6,15 @@ import dev.craftbook.CraftBookConfig;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
 import dev.craftbook.book.RecipeRef;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.client.BookScreen;
+import dev.craftbook.client.CraftBookClient;
 import dev.craftbook.client.LecternBookScreen;
 import dev.craftbook.client.MoveListScreen;
 import dev.craftbook.client.SettingsScreen;
 import dev.craftbook.core.Line;
 import dev.craftbook.core.ListPlace;
+import dev.craftbook.gametest.OtherModPlaces;
 import dev.craftbook.recipe.RecipeEntry;
 import dev.craftbook.recipe.RecipeIndex;
 import java.lang.invoke.MethodType;
@@ -21,6 +24,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -30,6 +34,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -97,6 +102,7 @@ public final class ClientDrive {
     private void script() {
         then(20, () -> {
             guiScale(GUI_SCALE);
+            Minecraft.getInstance().options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
             command("gamemode survival @a");
             command("difficulty peaceful");
             command("gamerule announceAdvancements false");
@@ -117,6 +123,8 @@ public final class ClientDrive {
         missing();
         recipeGone();
         lectern();
+        tabs();
+        carried();
         settings();
         finish();
     }
@@ -208,7 +216,7 @@ public final class ClientDrive {
         point(495, 162);
         picture("3-broken-down");
         expect("621/60", "141/30", "828/200", "307/64", "207/207", "256/0", "64/12", "20/0");
-        then(1, () -> planks = contents().opened().getFirst().ingredient());
+        then(1, () -> planks = contents().list().opened().getFirst().ingredient());
         // Another wood, and oak again.
         click(406, 157);
         eventually(() -> check(lines().get(1).endsWith("/0"), "another wood should need logs that are not there: " + lines()));
@@ -285,11 +293,11 @@ public final class ClientDrive {
         then(5, () -> server().execute(() -> {
             ServerPlayer player = server().getPlayerList().getPlayers().getFirst();
             BookContents contents = player.getOffhandItem().get(ModContent.contents());
-            List<BookContents.Saved> saved = new ArrayList<>(contents.saved().subList(0, 1));
+            List<BookContents.Saved> saved = new ArrayList<>(contents.list().saved().subList(0, 1));
             ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("gonemod", "widget");
             saved.add(new BookContents.Saved(gone, CustomData.EMPTY, 3, new RecipeRef(gone, 0)));
-            player.getOffhandItem().set(ModContent.contents(), new BookContents(BookContents.VERSION, saved,
-                    List.of(new BookContents.Opened(planks, new RecipeRef(gone, 0)))));
+            player.getOffhandItem().set(ModContent.contents(), contents.with(0, new ItemList(contents.list().id(), "",
+                    saved, List.of(new BookContents.Opened(planks, new RecipeRef(gone, 0))))));
         }));
         open();
         point(20, 20);
@@ -341,10 +349,107 @@ public final class ClientDrive {
         eventually(() -> check(!(screen() instanceof LecternBookScreen) && saved().size() == 2, "after taking the book: " + screen() + saved()));
     }
 
+    /** The tabs of the creative menu on the left, and a second list on the right. */
+    private void tabs() {
+        then(20, () -> {
+            command("setblock 0 -60 2 air");
+            command("tp @a 0.5 -60 0.5 0 60");
+        });
+        open();
+        click(135, 24);
+        point(20, 20);
+        picture("13-everything");
+        click(161, 24);
+        point(187, 24);
+        picture("13-tab");
+        click(311, 27);
+        point(20, 20);
+        picture("13-more-tabs");
+        click(115, 27);
+        for (String search : List.of("#planks", "@minecraft")) {
+            click(210, 80);
+            type(search);
+            then(1, () -> check(!((List<?>) field(field(screen(), BookScreen.class, "recipes"), "found")).isEmpty(), "nothing was found for " + search));
+            point(20, 20);
+            picture("13b-search-" + search.replaceAll("[^a-z]", ""));
+            click(135, 24);
+        }
+        click(375, 24);
+        click(350, 74);
+        type("Beacon");
+        click(488, 74);
+        add("beacon", 2);
+        then(1, () -> check(contents().active() == 1 && contents().list().name().equals("Beacon"), "the second list is " + contents()));
+        point(375, 24);
+        picture("14-second-list");
+        // Ticked off by hand, and back.
+        rightClick(400, 192);
+        picture("14b-ticked-by-hand");
+        rightClick(400, 192);
+        // Deleting the active list makes the other one active. Shift cannot be held down here, so it is asked directly.
+        then(3, ClientDrive::deleteSecondList);
+        eventually(() -> check(contents().lists().size() == 1 && saved().size() == 2, "after deleting the second list: " + contents()));
+        escape();
+    }
+
+    private static void deleteSecondList() {
+        try {
+            var method = BookScreen.class.getDeclaredMethod("deleteList", double.class, double.class);
+            method.setAccessible(true);
+            check((boolean) method.invoke(screen(), 375.0, 24.0), "there was no list to delete");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The list while the book is in no hand, the key for it, and what is said while gathering. */
+    private void carried() {
+        then(10, () -> {
+            command("tp @a 0.5 -60 0.5 0 0");
+            carry((player, book) -> player.getInventory().setItem(20, book), 1);
+        });
+        eventually(() -> check(listed().equals(List.of(1)), "from the inventory the list has " + listed()));
+        picture("15-in-inventory");
+        for (boolean on : new boolean[] {false, true}) {
+            then(3, () -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_N)));
+            then(3, () -> check(CraftBookConfig.load(CraftBook.platform().configDir().resolve("craftbook.json")).list() == on,
+                    "the key did not switch the list to " + on));
+        }
+        then(20, () -> command("give @a cobblestone 4"));
+        then(20, () -> {
+            command("clear @a cobblestone");
+            List.of("oak_planks 3", "iron_ingot 1", "redstone 1").forEach(items -> command("give @a " + items));
+        });
+        // With the notes in the corner.
+        then(1, () -> grab("15b-complete"));
+        int amount = 1;
+        for (var place : OtherModPlaces.ALL.entrySet()) {
+            int expected = ++amount;
+            then(5, () -> carry(place.getValue(), expected));
+            eventually(() -> check(listed().equals(List.of(expected)), place.getKey() + ": the list has " + listed()));
+            picture("16-" + place.getKey());
+            then(1, () -> CraftBook.LOGGER.info("FOUND THE BOOK IN {}", place.getKey()));
+        }
+    }
+
+    private static void carry(BiConsumer<ServerPlayer, ItemStack> place, int amount) {
+        server().execute(() -> {
+            ServerPlayer player = server().getPlayerList().getPlayers().getFirst();
+            player.getInventory().clearContent();
+            place.accept(player, OtherModPlaces.book("minecraft:piston", amount));
+        });
+    }
+
+    /** The amounts on the list the client shows. */
+    private static List<Integer> listed() {
+        Object source = field(null, CraftBookClient.class, "source");
+        return source == null ? List.of() : ((ItemList) field(source, "list")).saved().stream().map(BookContents.Saved::amount).toList();
+    }
+
     private void settings() {
         then(3, () -> Minecraft.getInstance().setScreen(loader.settings()));
         picture("10-settings");
-        click(320, 72);
+        click(320, 122);
         then(1, () -> check(screen() instanceof MoveListScreen, "Move list in the settings opened " + screen()));
         escape();
         then(1, () -> check(screen() instanceof SettingsScreen, "Escape went to " + screen()));
@@ -465,8 +570,20 @@ public final class ClientDrive {
         mouse("onMove", (x + 0.5) * GUI_SCALE, (y + 0.5) * GUI_SCALE);
     }
 
+    private void rightClick(int x, int y) {
+        then(2, () -> {
+            move(x, y);
+            button(InputConstants.MOUSE_BUTTON_RIGHT, InputConstants.PRESS);
+            button(InputConstants.MOUSE_BUTTON_RIGHT, InputConstants.RELEASE);
+        });
+    }
+
     private void button(int action) {
-        mouse("onPress", InputConstants.MOUSE_BUTTON_LEFT, action, 0);
+        button(InputConstants.MOUSE_BUTTON_LEFT, action);
+    }
+
+    private void button(int button, int action) {
+        mouse("onPress", button, action, 0);
     }
 
     /** What the window calls. These methods are private. */
@@ -553,7 +670,7 @@ public final class ClientDrive {
     }
 
     private static List<String> saved() {
-        return contents().saved().stream().map(row -> row.id() + " " + row.amount()).toList();
+        return contents().list().saved().stream().map(row -> row.id() + " " + row.amount()).toList();
     }
 
     private static ItemStack chosen() {
@@ -600,8 +717,12 @@ public final class ClientDrive {
 
     /** Without the notes about new recipes, which cover the book. */
     private void take(String name) {
+        Minecraft.getInstance().getToasts().clear();
+        grab(name);
+    }
+
+    private void grab(String name) {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.getToasts().clear();
         Screenshot.grab(minecraft.gameDirectory, loader.name() + "-" + name + ".png", minecraft.getMainRenderTarget(), message -> {
         });
     }

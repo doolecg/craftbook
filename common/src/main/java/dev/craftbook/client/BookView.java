@@ -1,8 +1,10 @@
 package dev.craftbook.client;
 
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.book.RecipeRef;
 import dev.craftbook.core.CraftRecipe;
+import dev.craftbook.core.Gathering;
 import dev.craftbook.core.Goal;
 import dev.craftbook.core.Ingredient;
 import dev.craftbook.core.Line;
@@ -25,18 +27,22 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The list of a book, worked out for what the player carries. */
-record BookView(List<SavedRow> saved, List<TotalRow> totals) {
-    static final BookView EMPTY = new BookView(List.of(), List.of());
+record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
+    static final BookView EMPTY = new BookView("", List.of(), List.of());
 
-    /** @param stack empty when the item is not in this game */
-    record SavedRow(BookContents.Saved saved, ItemStack stack, Goal goal) {
+    /**
+     * @param stack empty when the item is not in this game
+     * @param done all of it is there or was ticked off before
+     */
+    record SavedRow(BookContents.Saved saved, ItemStack stack, Goal goal, boolean done) {
     }
 
     /**
      * @param made what the recipe of a broken down line makes, or null while any of them will do
      * @param have for a finished line everything that is carried, which can be more than it needs
+     * @param done all of it is there or was ticked off before
      */
-    record TotalRow(Line line, Shown shown, @Nullable ItemStack made, long have) {
+    record TotalRow(Line line, Shown shown, @Nullable ItemStack made, long have, boolean done) {
         ItemStack icon() {
             return made != null ? made : shown.now();
         }
@@ -50,7 +56,7 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
         }
     }
 
-    static BookView of(BookContents contents, RecipeIndex index, Map<String, Integer> carried, HolderLookup.Provider registries) {
+    static BookView of(ItemList contents, RecipeIndex index, Map<String, Integer> carried, Map<String, Long> ticks, HolderLookup.Provider registries) {
         Map<Ingredient, Shown> shown = new HashMap<>();
         List<Want> wants = new ArrayList<>();
         List<ItemStack> stacks = new ArrayList<>();
@@ -70,14 +76,17 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
         ShoppingList.Result result = ShoppingList.of(wants, opened, carried);
         List<SavedRow> rows = new ArrayList<>();
         for (int i = 0; i < stacks.size(); i++) {
-            rows.add(new SavedRow(contents.saved().get(i), stacks.get(i), result.goals().get(i)));
+            Goal goal = result.goals().get(i);
+            rows.add(new SavedRow(contents.saved().get(i), stacks.get(i), goal,
+                    goal.done() || !goal.missing() && Gathering.ticked(ticks, Gathering.key(goal), goal.amount())));
         }
         List<TotalRow> totals = result.lines().stream().map(line -> {
             long all = line.ingredient().options().stream().mapToLong(item -> carried.getOrDefault(item, 0)).sum();
             Shown any = shown.get(line.ingredient());
-            return new TotalRow(line, any, line.open() ? made(any, line.ingredient().id(), contents, index) : null, line.done() ? Math.max(all, line.have()) : line.have());
+            return new TotalRow(line, any, line.open() ? made(any, line.ingredient().id(), contents, index) : null, line.done() ? Math.max(all, line.have()) : line.have(),
+                    line.done() || Gathering.ticked(ticks, Gathering.key(line), line.need()));
         }).toList();
-        return new BookView(List.copyOf(rows), totals);
+        return new BookView(contents.name(), List.copyOf(rows), totals);
     }
 
     private static @Nullable CraftRecipe recipe(RecipeRef ref, RecipeIndex index, Map<Ingredient, Shown> shown) {
@@ -90,7 +99,7 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
         return recipe;
     }
 
-    private static @Nullable ItemStack made(Shown shown, String part, BookContents contents, RecipeIndex index) {
+    private static @Nullable ItemStack made(Shown shown, String part, ItemList contents, RecipeIndex index) {
         List<RecipeRef> recipe = contents.opened().stream().filter(open -> open.ingredient().equals(part)).map(BookContents.Opened::recipe).toList();
         return shown.stacks().stream().filter(stack -> index.makes(stack).stream().anyMatch(entry -> recipe.contains(entry.ref())))
                 .findFirst().orElse(null);
@@ -103,7 +112,7 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
     }
 
     /** Forgets parts that are broken down but no longer belong to any saved item. */
-    static BookContents withoutUnused(BookContents contents, RecipeIndex index) {
+    static ItemList withoutUnused(ItemList contents, RecipeIndex index) {
         Map<String, RecipeRef> opened = new HashMap<>();
         contents.opened().forEach(part -> opened.put(part.ingredient(), part.recipe()));
         Deque<RecipeRef> open = new ArrayDeque<>();
@@ -121,7 +130,7 @@ record BookView(List<SavedRow> saved, List<TotalRow> totals) {
                         .filter(id -> opened.containsKey(id) && used.add(id)).forEach(id -> open.add(opened.get(id)));
             }
         }
-        BookContents result = contents;
+        ItemList result = contents;
         for (String part : opened.keySet()) {
             result = used.contains(part) ? result : result.close(part);
         }

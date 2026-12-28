@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = NeoForgeGameTests.MOD_ID, dist = Dist.CLIENT)
 public final class NeoForgeClientDrive implements ClientDrive.Loader {
     public NeoForgeClientDrive() {
+        NeoForgeModPlaces.add();
         Runnable tick = ClientDrive.start(this, () -> Minecraft.getInstance().getConnection().hasChannel(EditPayload.TYPE));
         if (tick != null) {
             NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> tick.run());

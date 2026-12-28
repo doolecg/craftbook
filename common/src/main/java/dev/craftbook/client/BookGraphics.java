@@ -1,9 +1,11 @@
 package dev.craftbook.client;
 
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -17,6 +19,7 @@ final class BookGraphics extends GuiGraphics {
     private final float scale;
     private final int mouseX;
     private final int mouseY;
+    private boolean shadows = true;
     /** Waits until everything else is drawn, to be on top of it. */
     private @Nullable Runnable tooltip;
 
@@ -55,14 +58,31 @@ final class BookGraphics extends GuiGraphics {
         tooltip = () -> renderTooltip(font, stack, mouseX, mouseY);
     }
 
-    void tooltip(Component text) {
-        tooltip = () -> renderTooltip(font, text, mouseX, mouseY);
+    void tooltip(List<Component> lines) {
+        tooltip = () -> renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
     void drawTooltip() {
         if (tooltip != null) {
             tooltip.run();
         }
+    }
+
+    /** For the text fields of the game, which always draw one. It is hard to read on paper. */
+    void withoutShadow(Runnable text) {
+        shadows = false;
+        text.run();
+        shadows = true;
+    }
+
+    @Override
+    public int drawString(Font font, @Nullable String text, int x, int y, int color, boolean shadow) {
+        return super.drawString(font, text, x, y, color, shadow && shadows);
+    }
+
+    @Override
+    public int drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+        return super.drawString(font, text, x, y, color, shadow && shadows);
     }
 
     @Override

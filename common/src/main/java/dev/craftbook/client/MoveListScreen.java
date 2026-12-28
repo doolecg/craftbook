@@ -18,7 +18,7 @@ public final class MoveListScreen extends Screen {
 
     private final @Nullable Screen parent;
     private ListPlace place = CraftBookClient.config().listPlace();
-    private MissingList list = MissingList.example();
+    private MissingList list = MissingList.example(CraftBookClient.config().ticks());
     private boolean moving;
     private boolean resizing;
     /** From the corner of the list to the mouse. */
@@ -62,8 +62,9 @@ public final class MoveListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        MissingList missing = MissingList.of(CraftBookClient.offHand());
-        list = missing.empty() ? MissingList.example() : missing;
+        boolean ticks = CraftBookClient.config().ticks();
+        MissingList missing = MissingList.of(CraftBookClient.view(), ticks);
+        list = missing.empty() ? MissingList.example(ticks) : missing;
         ListPlace.Box box = box();
         list.draw(graphics, box);
         // Items stand out towards the player, and the rest has to be in front of them.

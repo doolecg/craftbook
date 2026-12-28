@@ -2,9 +2,12 @@ package dev.craftbook.fabric;
 
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
+import dev.craftbook.book.CarriedBooks;
+import dev.craftbook.network.CarriedPayload;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.server.BookEdits;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -23,5 +26,7 @@ public final class CraftBookFabric implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(EditPayload.TYPE, (edit, context) -> BookEdits.apply(context.player(), edit));
         ItemGroupEvents.modifyEntriesEvent(ModContent.TAB)
                 .register(output -> output.addAfter(Items.WRITABLE_BOOK, ModContent.book()));
+        PayloadTypeRegistry.playS2C().register(CarriedPayload.TYPE, CarriedPayload.CODEC);
+        ServerTickEvents.END_SERVER_TICK.register(CarriedBooks::tick);
     }
 }

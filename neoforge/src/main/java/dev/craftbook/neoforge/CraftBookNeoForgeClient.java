@@ -3,6 +3,7 @@ package dev.craftbook.neoforge;
 import dev.craftbook.CraftBook;
 import dev.craftbook.ModContent;
 import dev.craftbook.client.CraftBookClient;
+import dev.craftbook.client.Keys;
 import dev.craftbook.client.LecternBookScreen;
 import dev.craftbook.client.SettingsScreen;
 import dev.craftbook.network.EditPayload;
@@ -16,6 +17,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
@@ -40,6 +42,7 @@ public final class CraftBookNeoForgeClient {
         });
         modBus.addListener(RegisterMenuScreensEvent.class, event ->
                 event.register(ModContent.lecternMenu(), LecternBookScreen.CONSTRUCTOR));
+        modBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(Keys.list()));
         modBus.addListener(RegisterGuiLayersEvent.class, event ->
                 event.registerAboveAll(CraftBook.id("list"), (graphics, delta) -> CraftBookClient.drawHud(graphics)));
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> RecipeIndex.clear());

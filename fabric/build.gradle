@@ -7,6 +7,10 @@ sourceSets.main {
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
         filter { includeGroup 'com.terraformersmc' }
     }
@@ -19,6 +23,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // Minecraft brings it itself from 1.21.9 on.
     compileOnly 'org.jspecify:jspecify:1.0.0'
+    // Optional for players: a backpack that a book can be in.
+    modCompileOnly "maven.modrinth:travelersbackpack:${travelers_backpack_fabric_version}"
     // Optional for players. To run with it: ./gradlew :fabric:runClient -Pmodmenu
     modCompileOnly "com.terraformersmc:modmenu:${mod_menu_version}"
     if (project.hasProperty('modmenu')) {

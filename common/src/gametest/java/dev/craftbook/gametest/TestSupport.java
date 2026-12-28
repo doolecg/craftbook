@@ -2,8 +2,10 @@ package dev.craftbook.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.book.RecipeRef;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,8 +33,8 @@ final class TestSupport {
 
     /** Two saved items and one that is broken down. */
     static BookContents sample() {
-        return BookContents.EMPTY.withSaved(saved("minecraft:piston", 16)).withSaved(saved("minecraft:lectern", 2))
-                .open("0123456789abcdef", ref("minecraft:oak_planks"));
+        return BookContents.of(new ItemList(7, "Farm", List.of(), List.of()).withSaved(saved("minecraft:piston", 16))
+                .withSaved(saved("minecraft:lectern", 2)).open("0123456789abcdef", ref("minecraft:oak_planks")));
     }
 
     /** A connected player, standing on the given spot. */

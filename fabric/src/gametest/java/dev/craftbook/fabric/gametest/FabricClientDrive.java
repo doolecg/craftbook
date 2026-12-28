@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 public final class FabricClientDrive implements ClientModInitializer, ClientDrive.Loader {
     @Override
     public void onInitializeClient() {
+        FabricModPlaces.add();
         Runnable tick = ClientDrive.start(this, () -> ClientPlayNetworking.canSend(EditPayload.TYPE));
         if (tick != null) {
             ClientTickEvents.END_CLIENT_TICK.register(client -> tick.run());

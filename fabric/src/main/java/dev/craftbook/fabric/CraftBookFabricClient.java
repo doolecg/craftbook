@@ -2,11 +2,14 @@ package dev.craftbook.fabric;
 
 import dev.craftbook.ModContent;
 import dev.craftbook.client.CraftBookClient;
+import dev.craftbook.client.Keys;
 import dev.craftbook.client.LecternBookScreen;
+import dev.craftbook.network.CarriedPayload;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.recipe.RecipeIndex;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -28,6 +31,8 @@ public final class CraftBookFabricClient implements ClientModInitializer {
             }
         });
         MenuScreens.register(ModContent.lecternMenu(), LecternBookScreen.CONSTRUCTOR);
+        ClientPlayNetworking.registerGlobalReceiver(CarriedPayload.TYPE, (message, context) -> CraftBookClient.accept(message));
+        KeyBindingHelper.registerKeyBinding(Keys.list());
         // A lost connection is noticed on the network thread.
         ClientPlayConnectionEvents.DISCONNECT.register((connection, client) -> client.execute(RecipeIndex::clear));
         ClientTickEvents.END_CLIENT_TICK.register(CraftBookClient::tick);

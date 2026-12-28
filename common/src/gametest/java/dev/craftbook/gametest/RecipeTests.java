@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.NonNullList;
@@ -34,7 +35,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
@@ -110,6 +113,21 @@ final class RecipeTests {
                     @Override
                     public Path configDir() {
                         return real.configDir();
+                    }
+
+                    @Override
+                    public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
+                        real.sendToPlayer(player, payload);
+                    }
+
+                    @Override
+                    public List<ItemStack> inside(ItemStack bag) {
+                        return real.inside(bag);
+                    }
+
+                    @Override
+                    public Map<String, Supplier<List<ItemStack>>> worn(ServerPlayer player) {
+                        return real.worn(player);
                     }
 
                     @Override

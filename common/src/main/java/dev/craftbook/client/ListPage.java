@@ -1,27 +1,32 @@
 package dev.craftbook.client;
 
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.book.RecipeRef;
+import dev.craftbook.core.Gathering;
 import dev.craftbook.recipe.BookList;
 import dev.craftbook.recipe.RecipeIndex;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The right page: the saved items with their amounts, and everything they need together. */
 final class ListPage {
     private static final Component TITLE = Component.translatable("craftbook.list");
-    private static final Component SAVED = Component.translatable("craftbook.saved");
+    private static final Component ACTIVE = Component.translatable("craftbook.list.active");
+    private static final int ACTIVE_INK = 0xFF2E7D1E;
+    private static final int NAME_WIDTH = 76;
     private static final Component TOTAL = Component.translatable("craftbook.total");
     private static final Component EMPTY = Component.translatable("craftbook.empty");
-    private static final ResourceLocation TICK = ResourceLocation.withDefaultNamespace("icon/checkmark");
     private static final int SAVED_ROWS = 3;
     private static final int SAVED_TOP = 31;
     private static final int SAVED_PITCH = 18;
@@ -37,7 +42,7 @@ final class ListPage {
     private record Controls(StepButton less, AmountField amount, StepButton more) {
         void setVisible(boolean visible) {
             less.visible = visible;
-            amount.setVisible(visible);
+            amount.visible = visible;
             more.visible = visible;
         }
     }
@@ -51,6 +56,8 @@ final class ListPage {
     private final List<Arrows> arrows = new ArrayList<>();
     private int x;
     private int y;
+    private EditBox name;
+    private Button activate;
     private StepButton savedBack;
     private StepButton savedNext;
     private PageButton pageBack;
@@ -60,7 +67,8 @@ final class ListPage {
 
     private BookView view = BookView.EMPTY;
     private Map<String, Integer> carried = Map.of();
-    private @Nullable BookContents shownContents;
+    private @Nullable ItemList shownContents;
+    private int ticks;
     private int generation = -1;
 
     ListPage(BookScreen screen, Font font) {
@@ -77,8 +85,27 @@ final class ListPage {
             screen.add(Button.builder(Component.translatable("craftbook.move"), button -> screen.moveList())
                     .bounds(x + BookScreen.PAGE_WIDTH - 54, y - 1, 54, 15).build());
         }
-        savedBack = screen.add(new StepButton(x + 141, y + 19, 9, 9, StepButton.Sign.BACK, button -> turnSaved(-1)));
-        savedNext = screen.add(new StepButton(x + 173, y + 19, 9, 9, StepButton.Sign.NEXT, button -> turnSaved(1)));
+        name = screen.add(new EditBox(font, x, y + 21, NAME_WIDTH, 9, Component.translatable("craftbook.list.name")) {
+            @Override
+            public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                if (graphics instanceof BookGraphics book) {
+                    book.withoutShadow(() -> super.renderWidget(graphics, mouseX, mouseY, partialTick));
+                }
+            }
+        });
+        name.setBordered(false);
+        name.setMaxLength(ItemList.MAX_NAME);
+        name.setTextColor(BookScreen.INK);
+        // This is also called when only the cursor moves.
+        name.setResponder(typed -> {
+            if (!typed.equals(screen.list().name())) {
+                screen.change(screen.list().named(typed));
+            }
+        });
+        activate = screen.add(Button.builder(Component.translatable("craftbook.list.activate"), button -> screen.activate())
+                .bounds(x + BookScreen.PAGE_WIDTH - 60, y + 18, 60, 13).build());
+        savedBack = screen.add(new StepButton(x + 80, y + 20, 9, 9, StepButton.Sign.BACK, button -> turnSaved(-1)));
+        savedNext = screen.add(new StepButton(x + 111, y + 20, 9, 9, StepButton.Sign.NEXT, button -> turnSaved(1)));
         for (int i = 0; i < SAVED_ROWS; i++) {
             int row = i;
             int top = y + SAVED_TOP + 1 + i * SAVED_PITCH;
@@ -96,6 +123,15 @@ final class ListPage {
         pageBack = screen.add(new PageButton(x + 4, y + 245, false, button -> turn(-1), true));
         pageForward = screen.add(new PageButton(x + BookScreen.PAGE_WIDTH - 27, y + 245, true, button -> turn(1), true));
         shownContents = null;
+        opened();
+    }
+
+    /** Another list is on the page. */
+    void opened() {
+        page = 0;
+        savedPage = 0;
+        name.setValue(screen.list().name());
+        name.moveCursorToStart(false);
         tick();
     }
 
@@ -103,14 +139,22 @@ final class ListPage {
     void tick() {
         Map<String, Integer> now = BookList.carried(screen.inventory());
         RecipeIndex index = RecipeIndex.current();
-        if (screen.contents() == shownContents && index.generation() == generation && now.equals(carried)) {
+        showName();
+        if (screen.list() == shownContents && index.generation() == generation && Ticks.generation() == ticks && now.equals(carried)) {
             return;
         }
-        shownContents = screen.contents();
+        shownContents = screen.list();
+        ticks = Ticks.generation();
         generation = index.generation();
         carried = now;
-        view = BookView.of(shownContents, index, carried, screen.registries());
+        view = BookView.of(shownContents, index, carried, Ticks.of(shownContents), screen.registries());
         update();
+    }
+
+    private void showName() {
+        name.visible = !screen.readOnly();
+        name.setEditable(screen.usable());
+        activate.visible = screen.usable() && !screen.active();
     }
 
     private static int pages(int rows, int perPage) {
@@ -162,7 +206,7 @@ final class ListPage {
     }
 
     private void setAmount(int row, int amount) {
-        BookContents changed = screen.contents().withAmount(savedPage * SAVED_ROWS + row, amount);
+        ItemList changed = screen.list().withAmount(savedPage * SAVED_ROWS + row, amount);
         if (amount == 0) {
             changed = BookView.withoutUnused(changed, RecipeIndex.current());
         }
@@ -188,8 +232,8 @@ final class ListPage {
         BookView.TotalRow total = totalRow(row);
         List<RecipeRef> ways = ways(total);
         String part = total.line().ingredient().id();
-        RecipeRef now = screen.contents().opened().stream().filter(open -> open.ingredient().equals(part)).findFirst().orElseThrow().recipe();
-        screen.change(screen.contents().open(part, ways.get(Math.floorMod(ways.indexOf(now) + steps, ways.size()))));
+        RecipeRef now = screen.list().opened().stream().filter(open -> open.ingredient().equals(part)).findFirst().orElseThrow().recipe();
+        screen.change(screen.list().open(part, ways.get(Math.floorMod(ways.indexOf(now) + steps, ways.size()))));
     }
 
     void turn(int pages) {
@@ -205,17 +249,26 @@ final class ListPage {
 
     /** Shows the newest saved item after one was added. */
     void showLast() {
-        savedPage = pages(screen.contents().saved().size(), SAVED_ROWS) - 1;
+        savedPage = pages(screen.list().saved().size(), SAVED_ROWS) - 1;
     }
 
     void draw(BookGraphics graphics) {
         screen.title(graphics, TITLE, x, screen.readOnly() ? BookScreen.PAGE_WIDTH : BookScreen.PAGE_WIDTH - 58);
         screen.rule(graphics, x, y + 16);
-        graphics.drawString(font, SAVED, x, y + 20, BookScreen.PALE_INK, false);
+        // The hint of the field itself would have a shadow, which is hard to read on paper.
+        if (screen.readOnly() || screen.list().name().isEmpty() && !name.isFocused()) {
+            graphics.drawString(font, Shown.fitted(screen.listName(), NAME_WIDTH), x, y + 21, BookScreen.INK, false);
+        }
+        if (screen.usable()) {
+            graphics.fill(x, y + 30, x + NAME_WIDTH, y + 31, name.isFocused() ? BookScreen.PALE_INK : 0xFFD8C8AA);
+        }
+        if (screen.active()) {
+            graphics.drawString(font, ACTIVE, x + BookScreen.PAGE_WIDTH - font.width(ACTIVE), y + 21, ACTIVE_INK, false);
+        }
         int savedPages = pages(view.saved().size(), SAVED_ROWS);
         if (savedPages > 1) {
             String text = savedPage + 1 + "/" + savedPages;
-            graphics.drawString(font, text, x + 162 - font.width(text) / 2, y + 20, BookScreen.PALE_INK, false);
+            graphics.drawString(font, text, x + 100 - font.width(text) / 2, y + 21, BookScreen.PALE_INK, false);
         }
         for (int i = 0; i < SAVED_ROWS; i++) {
             BookView.SavedRow row = savedRow(i);
@@ -249,14 +302,18 @@ final class ListPage {
         if (!row.stack().isEmpty()) {
             graphics.renderItem(row.stack(), x, top);
         }
-        graphics.drawString(font, Shown.fitted(name, width), x + 19, top + 4, gone ? BookScreen.FAINT_INK : BookScreen.INK, false);
+        graphics.drawString(font, Shown.fitted(name, width), x + 19, top + 4,
+                gone ? BookScreen.FAINT_INK : row.done() ? BookScreen.PALE_INK : BookScreen.INK, false);
+        if (row.done()) {
+            Tick.draw(graphics, x + 9, top + 9);
+        }
         if (screen.readOnly()) {
             String amount = String.valueOf(row.saved().amount());
             graphics.drawString(font, amount, x + BookScreen.PAGE_WIDTH - font.width(amount), top + 4, BookScreen.INK, false);
         }
         if (inside(graphics, x, top, 19 + width, 16)) {
             if (gone) {
-                graphics.tooltip(Component.translatable("craftbook.missing", row.saved().id().toString()));
+                graphics.tooltip(List.of(Component.translatable("craftbook.missing", row.saved().id().toString())));
             } else {
                 graphics.tooltip(row.stack());
             }
@@ -277,20 +334,24 @@ final class ListPage {
         }
         ItemStack stack = row.icon();
         graphics.renderItem(stack, left, top + 2);
-        int ink = row.line().done() ? BookScreen.PALE_INK : BookScreen.INK;
+        int ink = row.done() ? BookScreen.PALE_INK : BookScreen.INK;
         graphics.drawString(font, name(row), textLeft(row), top + 1, ink, false);
         String have = have(row);
         graphics.drawString(font, have, x + HAVE_RIGHT - font.width(have), top + 1, ink, false);
         graphics.drawString(font, Amounts.text(row.line().need(), row.stackSize()), textLeft(row), top + 11, BookScreen.PALE_INK, false);
-        if (row.line().done()) {
-            graphics.blitSprite(TICK, x + 173, top + 6, 9, 8);
+        if (row.done()) {
+            Tick.draw(graphics, x + 173, top + 6);
         }
         if (inside(graphics, left, top + 2, 16, 16)) {
             graphics.tooltip(stack);
         } else if (over && !screen.readOnly() && !arrows.get(index).back.isHovered() && !arrows.get(index).next.isHovered()) {
             String text = row.line().open() ? "craftbook.join" : openAbove(row) ? "craftbook.open_above"
                     : clickable(row) ? "craftbook.break_down" : "craftbook.gather";
-            graphics.tooltip(Component.translatable(text));
+            List<Component> lines = new ArrayList<>(List.of(Component.translatable(text)));
+            if (!row.line().done() && !row.line().open()) {
+                lines.add(Component.translatable(row.done() ? "craftbook.untick" : "craftbook.tick").withStyle(ChatFormatting.GRAY));
+            }
+            graphics.tooltip(lines);
         }
     }
 
@@ -317,7 +378,7 @@ final class ListPage {
      */
     private boolean openAbove(BookView.TotalRow row) {
         RecipeIndex index = RecipeIndex.current();
-        return !row.line().open() && screen.contents().opened().stream()
+        return !row.line().open() && screen.list().opened().stream()
                 .filter(open -> open.ingredient().equals(row.line().ingredient().id()))
                 .map(open -> index.find(open.recipe()))
                 .anyMatch(entry -> entry != null && index.core(entry) != null);
@@ -334,20 +395,41 @@ final class ListPage {
         return graphics.mouseX() >= left && graphics.mouseX() < left + width && graphics.mouseY() >= top && graphics.mouseY() < top + height;
     }
 
-    boolean clicked(double mouseX, double mouseY) {
+    private BookView.@Nullable TotalRow totalAt(double mouseX, double mouseY) {
         double row = (mouseY - y - TOTAL_TOP) / TOTAL_PITCH;
-        BookView.TotalRow total = row < 0 || row >= TOTAL_ROWS || mouseX < x - 2 || mouseX >= x + BookScreen.PAGE_WIDTH + 2
-                ? null : totalRow((int) row);
+        return row < 0 || row >= TOTAL_ROWS || mouseX < x - 2 || mouseX >= x + BookScreen.PAGE_WIDTH + 2 ? null : totalRow((int) row);
+    }
+
+    /** Ticks a line off by hand, or takes the tick away. What is carried is always ticked. */
+    boolean rightClicked(double mouseX, double mouseY) {
+        BookView.TotalRow total = totalAt(mouseX, mouseY);
+        if (total == null || screen.readOnly() || total.line().done() || total.line().open()) {
+            return false;
+        }
+        screen.click();
+        Map<String, Long> ticked = Ticks.of(screen.list());
+        if (total.done()) {
+            ticked.remove(Gathering.key(total.line()));
+        } else {
+            ticked.put(Gathering.key(total.line()), total.line().need());
+        }
+        Ticks.changed();
+        tick();
+        return true;
+    }
+
+    boolean clicked(double mouseX, double mouseY) {
+        BookView.TotalRow total = totalAt(mouseX, mouseY);
         if (total == null || !screen.usable() || !clickable(total)) {
             return false;
         }
         screen.click();
         String part = total.line().ingredient().id();
         if (total.line().open()) {
-            screen.change(BookView.withoutUnused(screen.contents().close(part), RecipeIndex.current()));
+            screen.change(BookView.withoutUnused(screen.list().close(part), RecipeIndex.current()));
         } else {
             BookList.bestFor(total.line().ingredient(), RecipeIndex.current(), carried).stream().findFirst()
-                    .ifPresent(best -> screen.change(screen.contents().open(part, best)));
+                    .ifPresent(best -> screen.change(screen.list().open(part, best)));
         }
         return true;
     }

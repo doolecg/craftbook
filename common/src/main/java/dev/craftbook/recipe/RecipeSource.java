@@ -60,7 +60,7 @@ public final class RecipeSource {
                 if (possible && !shape.results().isEmpty()) {
                     entries.add(new RecipeEntry(new RecipeRef(recipe.id(), 0), shape));
                 }
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 CraftBook.LOGGER.warn("Left out recipe {}, it cannot be read: {}", recipe.id(), e.toString());
             }
         }
