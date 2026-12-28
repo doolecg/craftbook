@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Minecraft-26.1.2-709ee6?style=flat-square&labelColor=171619" alt="Minecraft 26.1.2">
   <img src="https://img.shields.io/badge/Fabric-yes-f3cd80?style=flat-square&labelColor=171619" alt="Fabric: yes">
   <img src="https://img.shields.io/badge/NeoForge-yes-f3cd80?style=flat-square&labelColor=171619" alt="NeoForge: yes">
-  <img src="https://img.shields.io/badge/licence-all%20rights%20reserved-969ca6?style=flat-square&labelColor=171619" alt="Licence: all rights reserved">
+  <img src="https://img.shields.io/badge/licence-GPL%203.0-969ca6?style=flat-square&labelColor=171619" alt="Licence: GPL 3.0">
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 
 Open CraftBook in the list of mods and press Config. On Fabric that needs Mod Menu.
 
-You can also edit `config/craftbook.json` and restart the game. A file the mod cannot read is left alone and the defaults are used. If you then save from the game, the old file is kept as `craftbook.json.broken`. Your ticks are in `config/craftbook-ticks.json`.
+You can also edit `config/doolemc_craftbook.json` and restart the game. A file the mod cannot read is left alone and the defaults are used. If you then save from the game, the old file is kept as `doolemc_craftbook.json.broken`. Your ticks are in `config/doolemc_craftbook-ticks.json`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -153,7 +153,9 @@ Fabric needs loader 0.18.4 or newer and Fabric API.
 
 ## Modpacks and servers
 
-You may put the unmodified mod in any modpack.
+You may put the mod in any modpack.
+
+The id of the mod is `doolemc_craftbook` and that of the book `doolemc_craftbook:craftbook`. Up to version 1.1.0 they were `craftbook` and `craftbook:craftbook`: books and settings from then are taken over, but recipes and quests of a pack that name the old id need the new one.
 
 The mod adds an item, so a server that has it needs it on every client as well, in the same version. You can join servers without it; there are no books there.
 
@@ -183,6 +185,10 @@ Tests in the game:
 
 ## Licence
 
-Copyright © 2026 doolecg. All rights reserved. You can read the code here, but it is not open source: apart from [use in modpacks](#modpacks-and-servers), nothing may be copied, changed or shared again without written permission. The full text is in [LICENSE](LICENSE).
+Copyright © 2026 doolecg. CraftBook is free software under the [GNU General Public License, version 3](LICENSE): you may use, change and share it. If you share it or a changed version, share your source code under the same licence and credit it, as the additional term in [LICENSE](LICENSE) asks:
+
+> CraftBook by doolecg, https://github.com/doolecg/craftbook
+
+Up to version 1.1.0 all rights were reserved.
 
 CraftBook is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.

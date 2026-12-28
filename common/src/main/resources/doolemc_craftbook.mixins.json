@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.doolemc.craftbook.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["LecternBlockEntityMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

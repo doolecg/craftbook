@@ -5,7 +5,7 @@
   "name": "CraftBook tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["dev.craftbook.fabric.gametest.FabricGameTests"],
-    "fabric-client-gametest": ["dev.craftbook.fabric.gametest.BookClientTest"]
+    "fabric-gametest": ["dev.doolemc.craftbook.fabric.gametest.FabricGameTests"],
+    "fabric-client-gametest": ["dev.doolemc.craftbook.fabric.gametest.BookClientTest"]
   }
 }
