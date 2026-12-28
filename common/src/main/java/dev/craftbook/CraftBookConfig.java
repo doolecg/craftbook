@@ -29,13 +29,31 @@ public final class CraftBookConfig {
         this.fileUnusable = fileUnusable;
     }
 
-    /** Whether the list is on the screen while a CraftBook is in the off hand. */
+    /** Whether the list is on the screen while the player has a CraftBook. */
     public boolean list() {
         return values.list;
     }
 
     public void setList(boolean list) {
         values.list = list;
+    }
+
+    /** Whether a gathered item stays on the list with a tick. */
+    public boolean ticks() {
+        return values.ticks;
+    }
+
+    public void setTicks(boolean ticks) {
+        values.ticks = ticks;
+    }
+
+    /** Whether the game says when an item is gathered and when the list is complete. */
+    public boolean toasts() {
+        return values.toasts;
+    }
+
+    public void setToasts(boolean toasts) {
+        values.toasts = toasts;
     }
 
     public ListPlace listPlace() {
@@ -91,6 +109,8 @@ public final class CraftBookConfig {
     /** The file as Gson reads and writes it. An option missing from the file keeps the value given here. */
     private static final class FileLayout {
         boolean list = true;
+        boolean ticks = true;
+        boolean toasts = true;
         double listX = ListPlace.DEFAULT.x();
         double listY = ListPlace.DEFAULT.y();
         int listSize = ListPlace.DEFAULT.percent();

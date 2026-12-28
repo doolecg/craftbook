@@ -67,7 +67,7 @@ public final class RecipePieces {
             try {
                 RecipeRef.STREAM_CODEC.encode(one, entry.ref());
                 RecipeDisplay.STREAM_CODEC.encode(one, entry.display());
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 if (broken.add(entry.ref().recipe())) {
                     CraftBook.LOGGER.warn("Left out recipe {}, it cannot be sent: {}", entry.ref().recipe(), e.toString());
                 }
@@ -104,7 +104,7 @@ public final class RecipePieces {
             RecipeRef ref = RecipeRef.STREAM_CODEC.decode(one);
             try {
                 entries.add(new RecipeEntry(ref, RecipeDisplay.STREAM_CODEC.decode(one)));
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 CraftBook.LOGGER.warn("Left out recipe {}, it cannot be received: {}", ref.recipe(), e.toString());
             }
         }

@@ -31,7 +31,7 @@ public final class RecipeSource {
             }
             try {
                 entries.addAll(read(recipe, features, context));
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 CraftBook.LOGGER.warn("Left out recipe {}, it cannot be read: {}", recipe.id().identifier(), e.toString());
             }
         }

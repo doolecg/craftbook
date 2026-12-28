@@ -8,7 +8,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -31,10 +30,14 @@ final class RecipePage {
     private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
     private static final Identifier RESULT = Identifier.withDefaultNamespace("recipe_book/slot_craftable");
     private static final Identifier SEARCH = Identifier.withDefaultNamespace("icon/search");
+    /** The items while no recipe is open, like in the creative menu. */
+    private static final int ALL_COLUMNS = 10;
+    private static final int ALL_ROWS = 10;
+    /** With a recipe open there is a single row above it, of larger items. */
     private static final int COLUMNS = 6;
-    /** Rows of items while no recipe is open. With one open there is a single row above it. */
-    private static final int ROWS = 6;
     private static final int PITCH = 29;
+    /** One page of tabs. */
+    private static final int TABS = 7;
     private static final int RESULT_SIZE = 25;
     private static final int SLOT_SIZE = 18;
     private static final int GRID = 3;
@@ -62,9 +65,15 @@ final class RecipePage {
     private StepButton wayBack;
     private StepButton wayForward;
 
+    private final List<TabButton> tabs = new ArrayList<>();
+    private StepButton tabsBack;
+    private StepButton tabsForward;
+
+    /** Kept from one book to the next. */
+    private static int tab;
+    private int firstTab;
     private int generation = -1;
-    private List<ItemStack> items = List.of();
-    private List<String> names = List.of();
+    private @Nullable ItemTabs items;
     private List<ItemStack> found = List.of();
     private int first;
     private @Nullable ItemStack chosen;
@@ -90,6 +99,11 @@ final class RecipePage {
         search.setHint(Component.translatable("craftbook.search").withStyle(EditBox.SEARCH_HINT_STYLE));
         search.setValue(text);
         search.setResponder(typed -> {
+            if (!typed.isBlank()) {
+                // It looks through everything, so that is the tab to show.
+                tab = 0;
+                firstTab = 0;
+            }
             find();
             choose(null);
         });
@@ -102,6 +116,13 @@ final class RecipePage {
         back = screen.add(Button.builder(Component.translatable("gui.back"), button -> back()).bounds(x + 64, y + 194, 54, 18).build());
         pageBack = screen.add(new PageButton(x + 4, y + 245, false, button -> turn(-1), true));
         pageForward = screen.add(new PageButton(x + BookScreen.PAGE_WIDTH - 27, y + 245, true, button -> turn(1), true));
+        tabs.clear();
+        for (int i = 0; i < TABS; i++) {
+            int index = i;
+            tabs.add(screen.add(new TabButton(x + i * TabButton.WIDTH, screen.top(), button -> openTab(firstTab + index))));
+        }
+        tabsBack = screen.add(new StepButton(x - 13, screen.top() - 17, 11, 15, StepButton.Sign.BACK, button -> turnTabs(-1)));
+        tabsForward = screen.add(new StepButton(x + TABS * TabButton.WIDTH + 2, screen.top() - 17, 11, 15, StepButton.Sign.NEXT, button -> turnTabs(1)));
         wayBack = screen.add(new StepButton(x + BookScreen.PAGE_WIDTH - 44, y + 81, 9, 9, StepButton.Sign.BACK, button -> turnWay(-1)));
         wayForward = screen.add(new StepButton(x + BookScreen.PAGE_WIDTH - 9, y + 81, 9, 9, StepButton.Sign.NEXT, button -> turnWay(1)));
         update();
@@ -114,8 +135,9 @@ final class RecipePage {
             return;
         }
         generation = index.generation();
-        items = index.items();
-        names = items.stream().map(stack -> stack.getHoverName().getString().toLowerCase(Locale.ROOT)).toList();
+        items = ItemTabs.current();
+        tab = Math.min(tab, items.tabs().size() - 1);
+        firstTab = tab / TABS * TABS;
         int oldFirst = first;
         find();
         first = Math.min(oldFirst, lastPageStart());
@@ -131,20 +153,24 @@ final class RecipePage {
     }
 
     private void find() {
-        String text = search.getValue().strip().toLowerCase(Locale.ROOT);
-        List<ItemStack> result = new ArrayList<>();
-        List<ItemStack> inside = new ArrayList<>();
-        for (int i = 0; i < items.size(); i++) {
-            // What starts with the words is nearly always what is meant.
-            if (names.get(i).startsWith(text)) {
-                result.add(items.get(i));
-            } else if (names.get(i).contains(text)) {
-                inside.add(items.get(i));
-            }
-        }
-        result.addAll(inside);
-        found = result;
+        String text = search.getValue();
+        found = items == null ? List.of() : text.isBlank() ? items.tabs().get(tab).items() : items.search(text);
         first = 0;
+    }
+
+    private void openTab(int index) {
+        tab = index;
+        // This finds and shows the items, but only when there was something in the field.
+        search.setValue("");
+        find();
+        choose(null);
+        screen.unfocus();
+    }
+
+    void turnTabs(int pages) {
+        int count = items == null ? 0 : items.tabs().size();
+        firstTab = Math.clamp((long) firstTab + (long) pages * TABS, 0, Math.max(0, count - 1) / TABS * TABS);
+        update();
     }
 
     /** Opens the recipe of an item from the results, or none. */
@@ -191,13 +217,13 @@ final class RecipePage {
 
     private void add() {
         if (chosen != null && !ways.isEmpty()) {
-            screen.change(screen.contents().withSaved(
+            screen.change(screen.list().withSaved(
                     BookContents.Saved.of(chosen.copyWithCount(1), amount.amount(), ways.get(way).ref(), screen.registries())));
         }
     }
 
     private int pageSize() {
-        return chosen == null ? COLUMNS * ROWS : COLUMNS;
+        return chosen == null ? ALL_COLUMNS * ALL_ROWS : COLUMNS;
     }
 
     private int lastPageStart() {
@@ -226,6 +252,17 @@ final class RecipePage {
         back.setVisible(recipe);
         wayBack.setVisible(ways.size() > 1);
         wayForward.setVisible(ways.size() > 1);
+        int count = items == null ? 0 : items.tabs().size();
+        for (int i = 0; i < TABS; i++) {
+            if (firstTab + i < count) {
+                ItemTabs.Tab shown = items.tabs().get(firstTab + i);
+                tabs.get(i).show(shown.icon(), List.of(shown.name()), firstTab + i == tab, false);
+            } else {
+                tabs.get(i).setVisible(false);
+            }
+        }
+        tabsBack.setVisible(firstTab > 0);
+        tabsForward.setVisible(firstTab + TABS < count);
         pageBack.setVisible(first > 0);
         pageForward.setVisible(first < lastPageStart());
     }
@@ -253,28 +290,54 @@ final class RecipePage {
     }
 
     private ItemStack results(GuiGraphicsExtractor graphics) {
+        return chosen == null ? all(graphics) : row(graphics);
+    }
+
+    private ItemStack all(GuiGraphicsExtractor graphics) {
+        if (found.isEmpty()) {
+            boolean none = RecipeIndex.current().items().isEmpty();
+            Component note = Component.translatable(!none ? "craftbook.nothing_found"
+                    : CraftBookClient.link().serverHasMod() ? "craftbook.recipes_lost" : "craftbook.no_recipes");
+            graphics.textWithWordWrap(font, note, x, y + 48, BookScreen.PAGE_WIDTH, BookScreen.PALE_INK, false);
+            return ItemStack.EMPTY;
+        }
+        graphics.text(font, Shown.fitted(items.tabs().get(tab).name(), BookScreen.PAGE_WIDTH), x, y + 43, BookScreen.PALE_INK, false);
+        ItemStack hovered = ItemStack.EMPTY;
+        for (int i = 0; i < pageSize(); i++) {
+            int left = x + 1 + i % ALL_COLUMNS * SLOT_SIZE;
+            int top = y + 54 + i / ALL_COLUMNS * SLOT_SIZE;
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, left, top, SLOT_SIZE, SLOT_SIZE);
+            if (first + i < found.size()) {
+                ItemStack stack = found.get(first + i);
+                graphics.item(stack, left + 1, top + 1);
+                if (spot(graphics, left, top, SLOT_SIZE, stack)) {
+                    hovered = stack;
+                }
+            }
+        }
+        return hovered;
+    }
+
+    private ItemStack row(GuiGraphicsExtractor graphics) {
         ItemStack hovered = ItemStack.EMPTY;
         int end = Math.min(found.size(), first + pageSize());
         for (int i = first; i < end; i++) {
-            int left = x + (i - first) % COLUMNS * PITCH;
-            int top = y + 44 + (i - first) / COLUMNS * PITCH;
+            int left = x + (i - first) * PITCH;
+            int top = y + 44;
             ItemStack stack = found.get(i);
             Spot spot = new Spot(left, top, RESULT_SIZE, stack);
             spots.add(spot);
             graphics.blitSprite(GuiPipeline.TEXTURED, RESULT, left, top, RESULT_SIZE, RESULT_SIZE);
             graphics.item(stack, left + 4, top + 4);
             boolean over = spot.contains(graphics.mouseX(), graphics.mouseY());
-            if (over || chosen != null && ItemStack.isSameItemSameComponents(chosen, stack)) {
+            if (over || ItemStack.isSameItemSameComponents(chosen, stack)) {
                 graphics.outline(left - 1, top - 1, RESULT_SIZE + 2, RESULT_SIZE + 2, 0xFF3E2A1A);
             }
             if (over) {
                 hovered = stack;
             }
         }
-        if (found.isEmpty()) {
-            Component note = Component.translatable(items.isEmpty() ? "craftbook.no_recipes" : "craftbook.nothing_found");
-            graphics.textWithWordWrap(font, note, x, y + 48, BookScreen.PAGE_WIDTH, BookScreen.PALE_INK, false);
-        } else if (chosen != null && found.size() < COLUMNS - 1) {
+        if (!found.isEmpty() && found.size() < COLUMNS - 1) {
             Component count = Component.translatable(found.size() == 1 ? "craftbook.result" : "craftbook.results", found.size());
             graphics.text(font, count, x + BookScreen.PAGE_WIDTH - font.width(count), y + 53, BookScreen.PALE_INK, false);
         }

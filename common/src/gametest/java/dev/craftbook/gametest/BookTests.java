@@ -9,6 +9,7 @@ import static dev.craftbook.gametest.TestSupport.saved;
 
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.lectern.LecternBookMenu;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.server.BookEdits;
@@ -94,7 +95,7 @@ final class BookTests {
     }
 
     private static BookContents with(BookContents.Saved... saved) {
-        return new BookContents(BookContents.VERSION, List.of(saved), List.of());
+        return BookContents.of(new ItemList(1, "", List.of(saved), List.of()));
     }
 
     static void addTo(Map<String, Consumer<GameTestHelper>> tests) {
@@ -115,7 +116,7 @@ final class BookTests {
             bag.setItem(12, book(sample()));
             var newer = new CompoundTag();
             newer.putInt("version", BookContents.VERSION + 1);
-            bag.setItem(3, book(new BookContents(BookContents.VERSION + 1, List.of(), List.of(), CustomData.of(newer))));
+            bag.setItem(3, book(new BookContents(BookContents.VERSION + 1, List.of(), 0, CustomData.of(newer))));
 
             BookContents fine = with(saved("minecraft:piston", 1));
             refused(helper, player, 1, fine, "a slot with dirt");
@@ -130,7 +131,7 @@ final class BookTests {
             refused(helper, player, 0, with(saved("minecraft:piston", 100_000)), "an amount of 100000");
             refused(helper, player, 0, with(saved("minecraft:piston", 0)), "an amount of 0");
             refused(helper, player, 0, with(saved("minecraft:piston", 1), saved("minecraft:piston", 2)), "a row that is there twice");
-            refused(helper, player, 0, new BookContents(BookContents.VERSION + 1, List.of(), List.of()), "a newer version");
+            refused(helper, player, 0, new BookContents(BookContents.VERSION + 1, List.of(), 0, CustomData.EMPTY), "a newer version");
             done(helper, player);
         });
         tests.put("broken_message_is_ignored", helper -> {

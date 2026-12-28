@@ -66,7 +66,7 @@ public final class RecipeIndex {
                     }
                 }
                 byRef.put(entry.ref(), entry);
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 CraftBook.LOGGER.warn("Left out recipe {}, it cannot be shown: {}", entry.ref().recipe(), e.toString());
             }
         }
