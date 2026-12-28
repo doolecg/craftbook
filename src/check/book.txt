@@ -1,0 +1,51 @@
+world craftbook flat
+cmd gamemode survival @a
+cmd time set noon
+cmd clear @a
+cmd give @a doolemc_craftbook:craftbook
+cmd tp @a 0.5 -60 0.5 0 60
+sleep 2
+click 320 180 right
+sleep 1
+shot 01-open
+click 210 80
+type piston
+sleep 0.5
+click 134 106
+sleep 0.5
+click 168 227
+type 207
+click 250 227
+sleep 1
+shot 02-added
+key escape
+cmd give @a oak_planks 640
+cmd give @a cobblestone 200
+cmd item replace entity @a weapon.offhand from entity @p weapon.mainhand
+cmd item replace entity @a weapon.mainhand with air
+cmd tp @a 0.5 -60 0.5 0 0
+sleep 2
+shot 03-list-on-screen
+cmd reload
+sleep 3
+shot 04-after-reload
+cmd item replace entity @a weapon.mainhand from entity @p weapon.offhand
+cmd item replace entity @a weapon.offhand with air
+cmd setblock 0 -60 3 lectern[facing=north]
+sleep 1
+useblock 0 -60 3
+sleep 1
+useblock 0 -60 3
+sleep 1
+shot 05-lectern
+key escape
+sleep 1
+cmd gamemode creative @a
+sleep 0.5
+screen creative
+sleep 0.5
+creativetab minecraft:tools_and_utilities
+sleep 0.5
+shot 06-creative
+key escape
+quit

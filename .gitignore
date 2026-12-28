@@ -4,19 +4,3 @@ run/
 .idea/
 *.iml
 .vscode/
-.classpath
-.project
-.settings/
-bin/
-
-# Only on the owner's computer: mockups with game files, planning notes, scripts.
-/concepts/
-/docs/*
-!/docs/images/
-/tools/
-.superpowers/
-.claude/
-# Plans and specs, wherever they end up.
-*[Pp][Ll][Aa][Nn].md
-*[Ss][Pp][Ee][Cc].md
-*-design.md

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "doolemc_craftbook",
+  "version": "${version}",
+  "name": "CraftBook",
+  "description": "A book that shows every recipe and keeps your shopping list.",
+  "authors": ["doolecg"],
+  "icon": "assets/doolemc_craftbook/icon.png",
+  "license": "GPL-3.0-only",
+  "sources": "https://github.com/doolecg/craftbook",
+  "issues": "https://github.com/doolecg/craftbook/issues",
+  "side": "both",
+  "accessWidener": "doolemc_craftbook.accesswidener",
+  "entrypoints": {
+    "main": "dev.doolemc.craftbook.voxelyn.CraftBookVoxelyn",
+    "client": "dev.doolemc.craftbook.voxelyn.CraftBookVoxelynClient",
+    "gametest": "dev.doolemc.craftbook.gametest.CraftBookGameTests"
+  },
+  "depends": { "voxelyn": ">=0.1.0", "minecraft": "26.4.1" }
+}

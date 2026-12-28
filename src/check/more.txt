@@ -1,0 +1,37 @@
+world more flat
+cmd gamemode survival @a
+cmd time set noon
+cmd clear @a
+cmd give @a doolemc_craftbook:craftbook[doolemc_craftbook:contents={version:2,lists:[{id:7,saved:[{id:"minecraft:piston",amount:3,recipe:{recipe:"minecraft:piston"}}]}]}]
+cmd tp @a 0.5 -60 0.5 0 60
+sleep 2
+click 320 180 right
+sleep 1
+click 375 24
+sleep 0.5
+click 161 24
+sleep 0.5
+shot 11-tab-second-list
+click 491 56
+sleep 0.5
+shot 12-move
+key escape
+sleep 0.5
+key escape
+cmd tp @a 0.5 -60 0.5 0 0
+cmd clear @a
+cmd item replace entity @a container.20 with minecraft:shulker_box[minecraft:container=[{slot:3,item:{id:"doolemc_craftbook:craftbook",count:1,components:{"doolemc_craftbook:contents":{version:2,lists:[{id:8,saved:[{id:"minecraft:lectern",amount:4,recipe:{recipe:"minecraft:lectern"}}]}]}}}}]]
+sleep 2
+shot 13-in-a-shulker-box
+cmd execute in minecraft:the_nether run tp @a 0 100 0
+sleep 3
+shot 14-nether
+cmd execute in minecraft:overworld run tp @a 0.5 -60 0.5 0 0
+cmd gamemode creative @a
+sleep 1
+screen creative
+sleep 0.5
+creativetab minecraft:tools_and_utilities
+sleep 0.5
+shot 15-creative
+quit

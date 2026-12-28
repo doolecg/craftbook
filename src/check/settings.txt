@@ -1,0 +1,8 @@
+sleep 1500
+screen mods
+sleep 500
+modselect doolemc_craftbook
+sleep 500
+click 298 342
+sleep 700
+shot 42-settings
