@@ -1,7 +1,7 @@
 # CraftBook for Voxelyn
 
 A craftable book that shows every recipe and keeps your shopping list. This is the Voxelyn port of
-[CraftBook](https://github.com/doolecg/craftbook) 1.1.0, for Minecraft 26.4.1. What it does and how to use it is in the
+[CraftBook](https://github.com/doolecg/craftbook) 1.2.0, for Minecraft 26.4.1. What it does and how to use it is in the
 README there; this file only says what is different.
 
 ## Different from the Fabric and NeoForge versions
@@ -9,14 +9,12 @@ README there; this file only says what is different.
 - **Id:** the mod is `doolemc_craftbook` here and the book is `doolemc_craftbook:craftbook`, so that it never clashes with
   another mod called CraftBook. A world last used with 1.1.0 or older for Fabric or
   NeoForge loses its CraftBooks when it is opened with this version.
-- **Servers:** a Voxelyn server and its players need the same version of CraftBook. A player with CraftBook cannot join
-  a Voxelyn server without it, because Voxelyn wants the same content mods on both ends. A vanilla server lets them in;
-  there are no books there.
-- **Bags of other mods:** a book is found in shulker boxes, bundles, and bags that keep their items the same way, such as
-  Traveler's Backpack. Voxelyn has no common way yet to ask an item what is inside, so other bags are not looked into.
-- **Slots for accessories:** the player slots of Voxelyn are looked at. Trinkets is not supported, because that mod does
-  not run on Voxelyn yet.
-- **Creative menu:** the book is the last item of Tools & Utilities, not next to the book and quill.
+- **Voxelyn:** version 0.1.14 or newer is needed.
+- **Servers:** a server with CraftBook needs its players to have the same version of it. A player with CraftBook can also
+  join a server without it; there are no books there.
+- **Bags of other mods:** a book is found in shulker boxes, bundles, bags that keep their items the same way, such as
+  Traveler's Backpack, and bags that let other mods see what is inside through Voxelyn's `ITEM_ITEM_STORAGE`.
+- **Slots for accessories:** the player slots of Voxelyn are looked at. Trinkets is not supported.
 
 Settings are in the Mods menu, and in `config/doolemc_craftbook.json`.
 

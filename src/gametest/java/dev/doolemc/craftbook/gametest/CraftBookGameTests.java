@@ -23,6 +23,7 @@ public final class CraftBookGameTests implements GameTestInitializer {
 
     @Override
     public void registerTests(GameTests tests) {
+        CarriedTests.registerBag();
         TESTS.forEach((name, test) -> tests.test(name, options -> options.emptyStructure(9, 5, 9).maxTicks(MAX_TICKS), test));
     }
 }

@@ -10,11 +10,11 @@
   "sources": "https://github.com/doolecg/craftbook",
   "issues": "https://github.com/doolecg/craftbook/issues",
   "side": "both",
-  "accessWidener": "doolemc_craftbook.accesswidener",
+  "optionalOnServer": true,
   "entrypoints": {
     "main": "dev.doolemc.craftbook.voxelyn.CraftBookVoxelyn",
     "client": "dev.doolemc.craftbook.voxelyn.CraftBookVoxelynClient",
     "gametest": "dev.doolemc.craftbook.gametest.CraftBookGameTests"
   },
-  "depends": { "voxelyn": ">=0.1.0", "minecraft": "26.4.1" }
+  "depends": { "voxelyn": ">=0.1.14", "minecraft": "26.4.1" }
 }

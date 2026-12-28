@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
 import net.voxelyn.api.ModContext;
 import net.voxelyn.api.ModInitializer;
 import net.voxelyn.api.event.PlayerEvents;
@@ -25,17 +26,17 @@ public final class CraftBookVoxelyn implements ModInitializer {
         CraftBook.init(platform(context));
         ModContent.register(context);
         BookLectern.register(context);
-        context.content().creativeTabContents("minecraft:tools_and_utilities", (parameters, output) -> output.accept(ModContent.book()));
+        context.content().creativeTabContents("minecraft:tools_and_utilities",
+                (parameters, output) -> output.acceptAfter(Items.WRITABLE_BOOK, ModContent.book()));
 
         context.network().playToServer(EditPayload.TYPE, EditPayload.CODEC, (edit, player) -> BookEdits.apply(player, edit));
         context.network().playToClient(RecipesPayload.TYPE, RecipesPayload.CODEC);
         context.network().playToClient(CarriedPayload.TYPE, CarriedPayload.CODEC);
 
         context.events().listen(PlayerEvents.Joined.class, event -> RecipePieces.send(event.player().level().getServer(), List.of(event.player())));
-        context.events().listen(ServerEvents.TickEnd.class, event -> {
-            RecipePieces.sendAfterReload(event.server());
-            CarriedBooks.tick(event.server());
-        });
+        context.events().listen(ServerEvents.DataReloaded.class,
+                event -> RecipePieces.send(event.server(), List.copyOf(event.server().getPlayerList().getPlayers())));
+        context.events().listen(ServerEvents.TickEnd.class, event -> CarriedBooks.tick(event.server()));
         context.events().listen(ServerEvents.Stopping.class, event -> RecipePieces.clear());
     }
 

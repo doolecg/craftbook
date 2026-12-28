@@ -26,7 +26,6 @@ public final class RecipePieces {
     private static final int HEADER = 4 * 5;
     private static int batches;
     private static @Nullable RecipeManager cutFrom;
-    private static @Nullable RecipeManager seen;
     private static List<RecipesPayload> ready = List.of();
 
     private RecipePieces() {
@@ -44,18 +43,6 @@ public final class RecipePieces {
         }));
     }
 
-    /**
-     * To be called every tick. Voxelyn does not say when a reload is done, but the recipe manager is another one then,
-     * and the players already have the new tags.
-     */
-    public static void sendAfterReload(MinecraftServer server) {
-        RecipeManager now = server.getRecipeManager();
-        if (seen != null && seen != now) {
-            send(server, List.copyOf(server.getPlayerList().getPlayers()));
-        }
-        seen = now;
-    }
-
     /** The recipes of this server. A reload makes a new recipe manager, so that is how an old set is noticed. */
     public static List<RecipesPayload> of(MinecraftServer server) {
         if (cutFrom != server.getRecipeManager()) {
@@ -67,7 +54,6 @@ public final class RecipePieces {
 
     public static void clear() {
         cutFrom = null;
-        seen = null;
         ready = List.of();
     }
 

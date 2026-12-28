@@ -11,15 +11,27 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
+import net.voxelyn.api.transfer.Transfer;
+import net.voxelyn.api.transfer.TransferLookups;
 
 /** Finding the book a player has on them. */
 final class CarriedTests {
+    /** Stands in for a bag of another mod that keeps its items in a way only that mod knows. */
+    private static final Item OPEN_BAG = Items.BRICK;
+
     private CarriedTests() {
+    }
+
+    static void registerBag() {
+        TransferLookups.ITEM_ITEM_STORAGE.registerForItem(() -> OPEN_BAG, (stack, lookup) ->
+                Transfer.wrap(new SimpleContainer(ItemStack.EMPTY, TestSupport.book("minecraft:lever", 3))));
     }
 
     static void addTo(Map<String, Consumer<GameTestHelper>> tests) {
@@ -45,6 +57,12 @@ final class CarriedTests {
             is(helper, CarriedBooks.elsewhere(player), "minecraft:lever");
             inventory.setItem(20, box(box(box)));
             helper.assertTrue(CarriedBooks.elsewhere(player).saved().isEmpty(), "looked too deep");
+        }));
+        tests.put("carried_in_a_bag_that_lets_others_look", with((helper, player) -> {
+            player.getInventory().setItem(20, new ItemStack(OPEN_BAG));
+            is(helper, CarriedBooks.elsewhere(player), "minecraft:lever");
+            player.getInventory().setItem(20, box(new ItemStack(OPEN_BAG)));
+            is(helper, CarriedBooks.elsewhere(player), "minecraft:lever");
         }));
     }
 

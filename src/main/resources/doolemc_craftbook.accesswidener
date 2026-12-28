@@ -1,4 +1,0 @@
-accessWidener v2 official
-# A lectern read from a saved world is made here, and not by the block. See BookLectern.
-accessible field net/minecraft/world/level/block/entity/BlockEntityType factory Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;
-mutable field net/minecraft/world/level/block/entity/BlockEntityType factory Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.voxelyn.api.inventory.PlayerSlots;
+import net.voxelyn.api.transfer.ItemStorage;
+import net.voxelyn.api.transfer.TransferLookups;
 
 /** Finds the active list of the book a player carries. A book in which it is empty is passed over. */
 public final class CarriedBooks {
@@ -104,7 +107,14 @@ public final class CarriedBooks {
                 contents.itemCopies().forEach(inside::add);
             }
         }
+        inside.addAll(ask(bag.getItem().toString(), () -> shown(bag)));
         return inside;
+    }
+
+    /** What the mod of the bag lets other mods see. */
+    private static List<ItemStack> shown(ItemStack bag) {
+        ItemStorage storage = TransferLookups.ITEM_ITEM_STORAGE.find(bag);
+        return storage == null ? List.of() : IntStream.range(0, storage.size()).mapToObj(storage::get).toList();
     }
 
     private static List<ItemStack> worn(ServerPlayer player) {
