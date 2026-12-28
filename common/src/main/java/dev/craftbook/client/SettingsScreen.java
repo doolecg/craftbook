@@ -18,8 +18,14 @@ public final class SettingsScreen extends OptionsSubScreen {
     protected void addOptions() {
         CraftBookConfig config = CraftBookClient.config();
         list.addBig(OptionInstance.createBoolean("craftbook.settings.list",
-                OptionInstance.cachedConstantTooltip(Component.translatable("craftbook.settings.list.tooltip")),
+                OptionInstance.cachedConstantTooltip(Component.translatable("craftbook.settings.list.tooltip", Keys.list().getTranslatedKeyMessage())),
                 config.list(), config::setList));
+        list.addBig(OptionInstance.createBoolean("craftbook.settings.ticks",
+                OptionInstance.cachedConstantTooltip(Component.translatable("craftbook.settings.ticks.tooltip")),
+                config.ticks(), config::setTicks));
+        list.addBig(OptionInstance.createBoolean("craftbook.settings.toasts",
+                OptionInstance.cachedConstantTooltip(Component.translatable("craftbook.settings.toasts.tooltip")),
+                config.toasts(), config::setToasts));
         Button move = Button.builder(Component.translatable("craftbook.move"), button -> minecraft.gui.setScreen(new MoveListScreen(this)))
                 .width(Button.BIG_WIDTH).build();
         // Without a world there are no items yet, and nothing to put the list on.

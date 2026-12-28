@@ -18,6 +18,7 @@ public final class CraftBookGameTests {
         BookTests.addTo(TESTS);
         RecipeTests.addTo(TESTS);
         ConfigTests.addTo(TESTS);
+        CarriedTests.addTo(TESTS);
     }
 
     private CraftBookGameTests() {

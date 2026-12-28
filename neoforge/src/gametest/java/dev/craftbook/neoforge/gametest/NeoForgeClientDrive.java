@@ -2,11 +2,16 @@ package dev.craftbook.neoforge.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.craftbook.CraftBook;
+import dev.craftbook.CraftBookConfig;
 import dev.craftbook.ModContent;
 import dev.craftbook.book.BookContents;
+import dev.craftbook.book.ItemList;
 import dev.craftbook.client.BookScreen;
+import dev.craftbook.client.CraftBookClient;
+import dev.craftbook.client.Keys;
 import dev.craftbook.client.LecternBookScreen;
 import dev.craftbook.client.MoveListScreen;
+import dev.craftbook.gametest.OtherModPlaces;
 import dev.craftbook.network.EditPayload;
 import dev.craftbook.recipe.RecipeIndex;
 import java.util.ArrayDeque;
@@ -22,6 +27,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -68,6 +74,7 @@ public final class NeoForgeClientDrive {
     private void script() {
         then(20, () -> {
             Minecraft.getInstance().options.guiScale().set(GUI_SCALE);
+            Minecraft.getInstance().options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
             Minecraft.getInstance().resizeGui();
             command("gamemode survival @a");
             command("gamerule show_advancement_messages false");
@@ -91,8 +98,9 @@ public final class NeoForgeClientDrive {
         click(400, 170);
         then(3, () -> point(495, 162));
         then(5, () -> picture("neoforge-1-book"));
-        eventually(() -> check(contents().opened().size() == 1, "broken down on the server: " + contents().opened()));
+        eventually(() -> check(contents().list().opened().size() == 1, "broken down on the server: " + contents().list().opened()));
         otherMods();
+        tabs();
         then(5, this::escape);
         then(20, () -> {
             command("tp @a 0.5 -60 0.5 0 0");
@@ -127,7 +135,105 @@ public final class NeoForgeClientDrive {
         then(5, () -> picture("neoforge-5-lectern"));
         click(213, 299);
         eventually(() -> check(!(screen() instanceof LecternBookScreen) && saved().size() == 3, "after taking the book: " + screen() + saved()));
+        carried();
         finish();
+    }
+
+    /** The list while the book is in no hand, the key for it, and what is said while gathering. */
+    private void carried() {
+        then(10, () -> {
+            command("setblock 0 -60 2 air");
+            command("tp @a 0.5 -60 0.5 0 0");
+            command("item replace entity @a inventory.20 from entity @p weapon.mainhand");
+            command("item replace entity @a weapon.mainhand with air");
+            command("give @a iron_ingot 243");
+        });
+        eventually(() -> check(listed().equals(List.of(207, 64, 20)), "from the inventory the list has " + listed()));
+        then(5, () -> picture("neoforge-8-in-inventory"));
+        then(3, () -> KeyMapping.click(Keys.list().getKey()));
+        then(3, () -> check(!savedSettings().list(), "the key did not switch the list off"));
+        then(3, () -> picture("neoforge-8b-switched-off"));
+        then(3, () -> KeyMapping.click(Keys.list().getKey()));
+        then(3, () -> check(savedSettings().list(), "the key did not switch the list on"));
+        then(25, () -> command("give @a iron_ingot 64"));
+        then(5, () -> grab("neoforge-8c-gathered"));
+        then(120, () -> List.of("oak_log 111", "cobblestone 628", "oak_slab 256", "bookshelf 64", "chest 20").forEach(items -> command("give @a " + items)));
+        then(5, () -> grab("neoforge-8d-complete"));
+        then(10, () -> command("give @a piston 207"));
+        then(5, () -> picture("neoforge-8e-made"));
+        then(10, () -> List.of("cobblestone", "iron_ingot", "redstone").forEach(item -> command("clear @a " + item)));
+        then(5, () -> picture("neoforge-8f-ticks-stay"));
+        int amount = 0;
+        for (var place : OtherModPlaces.ALL.entrySet()) {
+            int expected = ++amount;
+            then(5, () -> server().execute(() -> {
+                ServerPlayer player = server().getPlayerList().getPlayers().getFirst();
+                player.getInventory().clearContent();
+                place.getValue().accept(player, OtherModPlaces.book("minecraft:piston", expected));
+            }));
+            eventually(() -> check(listed().equals(List.of(expected)), place.getKey() + ": the list has " + listed()));
+            then(5, () -> picture("neoforge-9-" + place.getKey()));
+            then(1, () -> CraftBook.LOGGER.info("FOUND THE BOOK IN {}", place.getKey()));
+        }
+    }
+
+    /** The amounts on the list the client shows. */
+    private static List<Integer> listed() {
+        try {
+            var field = CraftBookClient.class.getDeclaredField("source");
+            field.setAccessible(true);
+            Object source = field.get(null);
+            var contents = source == null ? null : source.getClass().getDeclaredMethod("list");
+            if (contents == null) {
+                return List.of();
+            }
+            contents.setAccessible(true);
+            return ((ItemList) contents.invoke(source)).saved().stream().map(BookContents.Saved::amount).toList();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static CraftBookConfig savedSettings() {
+        return CraftBookConfig.load(CraftBook.platform().configDir().resolve("craftbook.json"));
+    }
+
+    /** The tabs of the creative menu on the left, and a second list on the right. */
+    private void tabs() {
+        click(135, 24);
+        then(5, () -> point(20, 20));
+        then(5, () -> picture("neoforge-1b-everything"));
+        click(161, 24);
+        then(5, () -> point(187, 24));
+        then(5, () -> picture("neoforge-1b-tab"));
+        click(311, 27);
+        then(5, () -> point(20, 20));
+        then(5, () -> picture("neoforge-1b-more-tabs"));
+        click(115, 27);
+        for (String search : List.of("#planks", "@minecraft", "efficiency")) {
+            click(210, 80);
+            type(search);
+            then(5, () -> point(20, 20));
+            then(5, () -> picture("neoforge-1b-search-" + search.replaceAll("[^a-z]", "")));
+            click(135, 24);
+        }
+        click(375, 24);
+        click(350, 74);
+        type("Beacon");
+        add("beacon", 2, 1);
+        then(3, () -> check(contents().active() == 0 && contents().lists().get(1).name().equals("Beacon"), "the second list: " + contents()));
+        then(5, () -> point(375, 24));
+        then(5, () -> picture("neoforge-1c-second-list"));
+        click(488, 74);
+        eventually(() -> check(contents().active() == 1, "the second list was not made active"));
+        then(5, () -> picture("neoforge-1c-active"));
+        click(349, 24);
+        click(488, 74);
+        eventually(() -> check(contents().active() == 0 && saved().size() == 3, "the first list was not made active again: " + saved()));
+        // Ticked off by hand, and back.
+        then(3, () -> press(400, 192, InputConstants.MOUSE_BUTTON_RIGHT));
+        then(5, () -> picture("neoforge-1d-ticked-by-hand"));
+        then(3, () -> press(400, 192, InputConstants.MOUSE_BUTTON_RIGHT));
     }
 
     /** Looks up something of each of these mods that is in the mods folder. Nothing is saved. */
@@ -177,8 +283,12 @@ public final class NeoForgeClientDrive {
     }
 
     private void add(String item, int amount) {
+        add(item, amount, 0);
+    }
+
+    private void add(String item, int amount, int list) {
         enter(item, amount);
-        eventually(() -> check(!saved().isEmpty() && saved().getLast().equals("minecraft:" + item + " " + amount), "the book on the server holds " + saved()));
+        eventually(() -> check(!saved(list).isEmpty() && saved(list).getLast().equals("minecraft:" + item + " " + amount), "the book on the server holds " + saved(list)));
     }
 
     private void enter(String item, int amount) {
@@ -210,14 +320,16 @@ public final class NeoForgeClientDrive {
     }
 
     private void click(int x, int y) {
-        then(2, () -> {
-            point(x, y);
-            for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
-                Minecraft minecraft = Minecraft.getInstance();
-                mouse("onButton", new Class<?>[] {long.class, MouseButtonInfo.class, int.class},
-                        minecraft.getWindow().handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), action);
-            }
-        });
+        then(2, () -> press(x, y, InputConstants.MOUSE_BUTTON_LEFT));
+    }
+
+    private static void press(int x, int y, int button) {
+        point(x, y);
+        for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
+            Minecraft minecraft = Minecraft.getInstance();
+            mouse("onButton", new Class<?>[] {long.class, MouseButtonInfo.class, int.class},
+                    minecraft.getWindow().handle(), new MouseButtonInfo(button, 0), action);
+        }
     }
 
     /** What the window calls. These methods are private in this version of the game. */
@@ -300,12 +412,21 @@ public final class NeoForgeClientDrive {
     }
 
     private static List<String> saved() {
-        return contents().saved().stream().map(row -> row.id() + " " + row.amount()).toList();
+        return saved(contents().active());
+    }
+
+    private static List<String> saved(int list) {
+        return contents().lists().get(list).saved().stream().map(row -> row.id() + " " + row.amount()).toList();
     }
 
     private static void picture(String name) {
+        Minecraft.getInstance().gui.toastManager().clear();
+        grab(name);
+    }
+
+    /** With the notes in the corner. */
+    private static void grab(String name) {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.gui.toastManager().clear();
         Screenshot.grab(minecraft.gameDirectory, name + ".png", minecraft.gameRenderer.mainRenderTarget(), 1, message -> {
         });
     }
