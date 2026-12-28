@@ -6,7 +6,7 @@ plugins {
 subprojects {
     apply plugin: 'java'
 
-    group = 'dev.craftbook'
+    group = 'dev.doolemc'
     version = "${mod_version}+${minecraft_version}"
     base.archivesName = mod_id
 
