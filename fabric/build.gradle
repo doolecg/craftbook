@@ -72,5 +72,5 @@ processResources {
 
 jar {
     archiveClassifier = 'fabric'
-    from('../LICENSE') { rename { 'LICENSE_craftbook.txt' } }
+    from('../LICENSE') { rename { 'LICENSE_doolemc_craftbook.txt' } }
 }
