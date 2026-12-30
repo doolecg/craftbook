@@ -99,7 +99,7 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 | Click a tab on the right | Shows that list. **+** makes a new one. |
 | **Set active** | Puts this list on your screen. |
 | Shift and right-click a tab on the right | Deletes that list. |
-| Click an item or an ingredient | Shows its recipe. |
+| Click an item or an ingredient | Shows its recipe, if it has one. |
 | `-` and `+` | One less or one more. With Shift a whole stack. |
 | `-` at 1 | Takes the item off the list. |
 | Click a line under Total | Breaks it down, or joins it again. |
@@ -113,12 +113,12 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 
 - Amounts go up to 99999. A book holds up to 7 lists of up to 100 items each.
 - Search works like in the creative menu, tags such as `#planks` included. `@create` shows everything of a mod.
-- The tabs only show things that have a recipe.
+- Every item of the game and of your other mods is in the book. One without a recipe goes on the list as something to gather, and gets its tick when you carry enough of it.
 - A tick stays until the list asks for more of that item. Ticks are yours alone: they are kept on your computer and not in the book, so other people who read it do not see them.
 - The count is of what you carry: hotbar, inventory, armour and off hand. Chests, backpacks and other bags are not counted.
 - A part that is made several at a time, such as planks, is rounded up to whole crafts, once for everything on the list together.
 - Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing recipes are shown. Brewing is not, because the game does not pass those recipes on.
-- A machine from another mod appears if its mod shares the recipe with the game's own recipe book. Some share only what comes out. Those can be looked at, but not added to the list.
+- A machine from another mod appears if its mod shares the recipe with the game's own recipe book. Some share only what comes out. What they make goes on the list as something to gather.
 - Slots of Curios and Trinkets are looked at, and the bags of mods that let other mods see what is inside. Tested with Sophisticated Backpacks and Traveler's Backpack. A bag inside a bag is looked at too, a third one inside that is not.
 - If you carry several books, the one in your off hand counts first, then the one in your main hand, then the rest.
 - If a mod is removed, its items stay in the book in grey and come back with the mod.

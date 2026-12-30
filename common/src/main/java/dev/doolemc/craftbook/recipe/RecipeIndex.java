@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.context.ContextMap;
@@ -117,10 +118,22 @@ public final class RecipeIndex {
         return items;
     }
 
-    /** The ways to make this item, the most sensible first. A damaged or renamed item is made like a plain one. */
+    /** The ways to make this item, the most sensible first. A damaged or renamed item is made like a new one. */
     public List<RecipeEntry> makes(ItemStack stack) {
         List<RecipeEntry> exact = makes(ItemKeys.of(stack));
-        return exact.isEmpty() ? makes(ItemKeys.plain(stack)) : exact;
+        if (!exact.isEmpty() || stack.getComponentsPatch().isEmpty()) {
+            return exact;
+        }
+        // Other data makes it another item: nobody gets an ominous banner from the recipe of a white one.
+        ItemStack unused = stack.copy();
+        reset(unused, DataComponents.DAMAGE);
+        reset(unused, DataComponents.CUSTOM_NAME);
+        reset(unused, DataComponents.REPAIR_COST);
+        return makes(ItemKeys.of(unused));
+    }
+
+    private static <T> void reset(ItemStack stack, DataComponentType<T> type) {
+        stack.set(type, stack.getPrototype().get(type));
     }
 
     List<RecipeEntry> makes(String key) {

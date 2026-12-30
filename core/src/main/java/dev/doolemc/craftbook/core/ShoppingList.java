@@ -40,8 +40,8 @@ public final class ShoppingList {
             Ingredient item = Ingredient.of(want.item());
             // Before anything else, or a group such as any planks could use up the finished items.
             long have = take(item, want.amount());
-            goals.add(new Goal(want.item(), want.amount(), have, want.recipe() == null));
-            if (want.recipe() != null) {
+            goals.add(new Goal(want.item(), want.amount(), have, want.missing()));
+            if (!want.missing()) {
                 Part part = find(item);
                 part.used = cap(part.used + want.amount());
                 part.have += have;
@@ -52,16 +52,21 @@ public final class ShoppingList {
             craft(part);
         }
         for (Want want : wants) {
-            Part part = open.get(Ingredient.of(want.item()));
+            Ingredient item = Ingredient.of(want.item());
+            Part part = open.getOrDefault(item, want.gather() ? closed.get(item) : null);
             if (part != null && !part.listed) {
                 part.listed = true;
-                list(part, 0);
+                if (want.gather()) {
+                    // It has no recipe to stand for it, so it is a line of its own.
+                    listed.add(part);
+                }
+                list(part, want.gather() ? 1 : 0);
             }
         }
         // The sort is stable: lines with as many options keep the order of the list.
         listed.stream().filter(part -> part.recipe == null)
                 .sorted(Comparator.comparingInt(part -> part.ingredient.options().size()))
-                .forEach(part -> part.have = take(part.ingredient, part.need()));
+                .forEach(part -> part.have += take(part.ingredient, part.need() - part.have));
         List<Line> lines = listed.stream()
                 .map(part -> new Line(part.ingredient, part.need(), part.have, part.depth, part.recipe != null)).toList();
         return new Result(List.copyOf(goals), lines);
