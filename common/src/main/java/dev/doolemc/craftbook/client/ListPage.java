@@ -197,7 +197,7 @@ final class ListPage {
     private void setAmount(int row, int amount) {
         ItemList changed = screen.list().withAmount(savedPage * SAVED_ROWS + row, amount);
         if (amount == 0) {
-            changed = BookView.withoutUnused(changed, RecipeIndex.current());
+            changed = BookView.withoutUnused(changed, RecipeIndex.current(), screen.registries());
         }
         screen.change(changed);
     }
@@ -416,7 +416,7 @@ final class ListPage {
         screen.click();
         String part = total.line().ingredient().id();
         if (total.line().open()) {
-            screen.change(BookView.withoutUnused(screen.list().close(part), RecipeIndex.current()));
+            screen.change(BookView.withoutUnused(screen.list().close(part), RecipeIndex.current(), screen.registries()));
         } else {
             BookList.bestFor(total.line().ingredient(), RecipeIndex.current(), carried).stream().findFirst()
                     .ifPresent(best -> screen.change(screen.list().open(part, best)));
