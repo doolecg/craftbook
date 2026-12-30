@@ -219,6 +219,12 @@ public final class NeoForgeClientDrive {
         click(350, 74);
         type("Beacon");
         add("beacon", 2, 1);
+        // Neither has a recipe, and the barrier is not in the creative menu either.
+        add("barrier", 3, 1);
+        add("elytra", 1, 1);
+        then(5, () -> command("give @a elytra"));
+        then(10, () -> {
+        });
         then(3, () -> check(contents().active() == 0 && contents().lists().get(1).name().equals("Beacon"), "the second list: " + contents()));
         then(5, () -> point(375, 24));
         then(5, () -> picture("neoforge-1c-second-list"));

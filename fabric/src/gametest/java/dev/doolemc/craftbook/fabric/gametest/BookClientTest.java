@@ -295,7 +295,9 @@ public final class BookClientTest implements FabricClientGameTest {
                 .filter(entry -> !entry.ref().recipe().getPath().equals("piston")).toList(), minecraft.level.registryAccess())));
         context.waitTicks(3);
         click(213, 253);
-        check(chosen() == null, "Back went to an item without a recipe");
+        // It can still be gathered.
+        check(chosen() != null && chosen().getItem().toString().endsWith(":piston"), "Back went to " + chosen());
+        picture("5b-recipe-gone");
         context.runOnClient(minecraft -> current(before));
         context.waitTicks(3);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -359,6 +361,13 @@ public final class BookClientTest implements FabricClientGameTest {
         context.getInput().typeChars("Beacon");
         click(488, 74);
         add("beacon", 2);
+        // Neither has a recipe, and the barrier is not in the creative menu either.
+        add("barrier", 3);
+        add("elytra", 1);
+        check(lines().subList(3, lines().size()).equals(List.of("3/0", "1/0")), "before gathering the list says " + lines());
+        command("give @a elytra");
+        context.waitTicks(10);
+        check(lines().subList(3, lines().size()).equals(List.of("3/0", "1/1")), "with the elytra the list says " + lines());
         check(contents().active() == 1 && contents().list().name().equals("Beacon"), "the second list is " + contents());
         point(375, 24);
         context.waitTicks(2);
