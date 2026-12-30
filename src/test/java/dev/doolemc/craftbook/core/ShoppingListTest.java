@@ -55,6 +55,30 @@ class ShoppingListTest {
     }
 
     @Test
+    void whatIsGatheredIsALineOfItsOwn() {
+        var result = ShoppingList.of(List.of(Want.gather("diamond", 5)), Map.of(), Map.of("diamond", 2));
+        assertEquals(List.of(new Goal("diamond", 5, 2, false)), result.goals());
+        assertEquals(List.of(new Line(Ingredient.of("diamond"), 5, 2, 0, false)), result.lines());
+        result = ShoppingList.of(List.of(Want.gather("diamond", 5)), Map.of(), Map.of("diamond", 9));
+        assertTrue(result.goals().getFirst().done());
+        assertTrue(line(result, "diamond").done());
+    }
+
+    @Test
+    void whatIsGatheredIsAddedToThePartsThatNeedIt() {
+        var wants = List.of(new Want("piston", 16, PISTON), Want.gather("iron", 4));
+        var result = ShoppingList.of(wants, Map.of(), Map.of("iron", 10));
+        assertEquals(20, line(result, "iron").need());
+        assertEquals(10, line(result, "iron").have());
+    }
+
+    @Test
+    void whatIsGatheredCanBeBrokenDown() {
+        var result = ShoppingList.of(List.of(Want.gather("planks", 8)), open(PLANKS), Map.of("planks", 4));
+        assertEquals(List.of(new Line(Ingredient.of("planks"), 8, 4, 0, true), new Line(Ingredient.of("log"), 1, 0, 1, false)), result.lines());
+    }
+
+    @Test
     void craftsAreWhole() {
         var result = ShoppingList.of(List.of(new Want("stick", 5, STICK)), Map.of(), Map.of());
         assertEquals(4, line(result, "planks").need());

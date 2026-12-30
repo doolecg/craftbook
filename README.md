@@ -1,7 +1,7 @@
 # CraftBook for Voxelyn
 
 A craftable book that shows every recipe and keeps your shopping list. This is the Voxelyn port of
-[CraftBook](https://github.com/doolecg/craftbook) 1.2.0, for Minecraft 26.4.1. What it does and how to use it is in the
+[CraftBook](https://github.com/doolecg/craftbook) 1.3.0, for Minecraft 26.4.1. What it does and how to use it is in the
 README there; this file only says what is different.
 
 ## Different from the Fabric and NeoForge versions
