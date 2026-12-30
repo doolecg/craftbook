@@ -59,7 +59,7 @@ final class MissingList {
             }
         }
         if (ticks) {
-            view.saved().stream().filter(saved -> saved.done()).forEach(saved -> rows.add(new Row(saved.stack(),
+            view.saved().stream().filter(saved -> saved.done() && !saved.gather()).forEach(saved -> rows.add(new Row(saved.stack(),
                     saved.stack().getHoverName(), Amounts.text(saved.saved().amount(), saved.stack().getMaxStackSize()), true)));
         }
         return new MissingList(view.name(), rows, ticks);

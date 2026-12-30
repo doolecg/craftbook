@@ -315,6 +315,9 @@ final class RecipeTests {
             named.set(DataComponents.CUSTOM_NAME, Component.literal("Pusher"));
             helper.assertTrue(!index.makes(named).isEmpty(), "no recipe");
             same(helper, "a renamed piston", index.makes(named), index.makes(stack("piston")));
+            ItemStack other = stack("piston");
+            other.set(DataComponents.MAX_STACK_SIZE, 7);
+            same(helper, "a piston with other data", index.makes(other), List.of());
             helper.succeed();
         });
         tests.put("best_is_what_you_carry", helper -> {

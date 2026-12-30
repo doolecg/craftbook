@@ -1,6 +1,7 @@
 package dev.doolemc.craftbook.client;
 
 import dev.doolemc.craftbook.book.BookContents;
+import dev.doolemc.craftbook.book.RecipeRef;
 import dev.doolemc.craftbook.recipe.RecipeEntry;
 import dev.doolemc.craftbook.recipe.RecipeIndex;
 import dev.doolemc.craftbook.recipe.RecipeShape;
@@ -142,7 +143,7 @@ final class RecipePage {
             int oldWay = way;
             ways = index.makes(chosen);
             way = ways.isEmpty() ? 0 : Math.min(oldWay, ways.size() - 1);
-            if (ways.isEmpty()) {
+            if (index.items().isEmpty()) {
                 choose(null);
             }
         }
@@ -170,7 +171,7 @@ final class RecipePage {
         update();
     }
 
-    /** Opens the recipe of an item from the results, or none. */
+    /** Opens an item from the results, with its recipe if it has one, or none. */
     private void choose(@Nullable ItemStack stack) {
         before.clear();
         open(stack);
@@ -184,8 +185,7 @@ final class RecipePage {
 
     private void open(@Nullable ItemStack stack) {
         ways = stack == null ? List.of() : RecipeIndex.current().makes(stack);
-        // After a reload its recipe may be gone.
-        chosen = ways.isEmpty() ? null : stack;
+        chosen = stack;
         way = 0;
     }
 
@@ -203,19 +203,20 @@ final class RecipePage {
 
     private void back() {
         open(null);
-        while (chosen == null && !before.isEmpty()) {
-            open(before.pop());
-        }
-        if (chosen == null) {
+        if (before.isEmpty()) {
             choose(null);
+        } else {
+            open(before.pop());
         }
         update();
     }
 
     private void add() {
-        if (chosen != null && !ways.isEmpty()) {
-            screen.change(screen.list().withSaved(
-                    BookContents.Saved.of(chosen.copyWithCount(1), amount.amount(), ways.get(way).ref(), screen.registries())));
+        if (chosen != null) {
+            // A machine from another mod may only say what it makes. Then the item is gathered, like one without a recipe.
+            boolean counted = !ways.isEmpty() && RecipeIndex.current().core(ways.get(way)) != null;
+            screen.change(screen.list().withSaved(BookContents.Saved.of(chosen.copyWithCount(1), amount.amount(),
+                    counted ? ways.get(way).ref() : RecipeRef.NONE, screen.registries())));
         }
     }
 
@@ -244,8 +245,7 @@ final class RecipePage {
         amount.visible = list;
         more.visible = list;
         add.visible = list;
-        // A machine from another mod may only say what it makes.
-        add.active = recipe && !ways.isEmpty() && RecipeIndex.current().core(ways.get(way)) != null && screen.usable();
+        add.active = recipe && screen.usable();
         back.visible = recipe;
         wayBack.visible = ways.size() > 1;
         wayForward.visible = ways.size() > 1;
@@ -343,6 +343,11 @@ final class RecipePage {
 
     private ItemStack recipe(BookGraphics graphics) {
         screen.rule(graphics, x, y + 75);
+        if (ways.isEmpty()) {
+            graphics.drawString(font, Shown.fitted(chosen.getHoverName(), BookScreen.PAGE_WIDTH), x, y + 82, BookScreen.INK, false);
+            graphics.drawWordWrap(font, Component.translatable("doolemc_craftbook.no_recipe"), x, y + 98, BookScreen.PAGE_WIDTH, BookScreen.PALE_INK);
+            return ItemStack.EMPTY;
+        }
         String number = way + 1 + "/" + ways.size();
         int numberRight = x + BookScreen.PAGE_WIDTH - (ways.size() > 1 ? 11 : 0);
         graphics.drawString(font, number, numberRight - font.width(number), y + 82, BookScreen.PALE_INK, false);

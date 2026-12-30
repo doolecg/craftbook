@@ -35,6 +35,10 @@ record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
      * @param done all of it is there or was ticked off before
      */
     record SavedRow(BookContents.Saved saved, ItemStack stack, Goal goal, boolean done) {
+        /** Without a recipe it is also a line of the totals, which says the same. */
+        boolean gather() {
+            return saved.recipe().equals(RecipeRef.NONE);
+        }
     }
 
     /**
@@ -63,7 +67,12 @@ record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
         for (BookContents.Saved saved : contents.saved()) {
             ItemStack stack = saved.stack(registries);
             stacks.add(stack);
-            String key = stack.isEmpty() ? saved.id().toString() : ItemKeys.of(stack);
+            String key = key(saved, stack);
+            if (!stack.isEmpty() && saved.recipe().equals(RecipeRef.NONE)) {
+                shown.putIfAbsent(Ingredient.of(key), new Shown(List.of(stack), null));
+                wants.add(Want.gather(key, saved.amount()));
+                continue;
+            }
             wants.add(new Want(key, saved.amount(), stack.isEmpty() ? null : recipe(saved.recipe(), index, shown)));
         }
         Map<String, CraftRecipe> opened = new HashMap<>();
@@ -77,8 +86,10 @@ record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
         List<SavedRow> rows = new ArrayList<>();
         for (int i = 0; i < stacks.size(); i++) {
             Goal goal = result.goals().get(i);
-            rows.add(new SavedRow(contents.saved().get(i), stacks.get(i), goal,
-                    goal.done() || !goal.missing() && Gathering.ticked(ticks, Gathering.key(goal), goal.amount())));
+            BookContents.Saved saved = contents.saved().get(i);
+            // One that is gathered has the tick of its line, which the player can take away.
+            String tick = saved.recipe().equals(RecipeRef.NONE) ? Ingredient.of(goal.item()).id() : Gathering.key(goal);
+            rows.add(new SavedRow(saved, stacks.get(i), goal, goal.done() || !goal.missing() && Gathering.ticked(ticks, tick, goal.amount())));
         }
         List<TotalRow> totals = result.lines().stream().map(line -> {
             long all = line.ingredient().options().stream().mapToLong(item -> carried.getOrDefault(item, 0)).sum();
@@ -105,6 +116,10 @@ record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
                 .findFirst().orElse(null);
     }
 
+    private static String key(BookContents.Saved saved, ItemStack stack) {
+        return stack.isEmpty() ? saved.id().toString() : ItemKeys.of(stack);
+    }
+
     /** Every way to make one of these, always in the same order. */
     static List<RecipeRef> ways(Shown shown, RecipeIndex index) {
         return shown.stacks().stream().flatMap(stack -> index.makes(stack).stream())
@@ -112,12 +127,21 @@ record BookView(String name, List<SavedRow> saved, List<TotalRow> totals) {
     }
 
     /** Forgets parts that are broken down but no longer belong to any saved item. */
-    static ItemList withoutUnused(ItemList contents, RecipeIndex index) {
+    static ItemList withoutUnused(ItemList contents, RecipeIndex index, HolderLookup.Provider registries) {
         Map<String, RecipeRef> opened = new HashMap<>();
         contents.opened().forEach(part -> opened.put(part.ingredient(), part.recipe()));
         Deque<RecipeRef> open = new ArrayDeque<>();
-        contents.saved().forEach(saved -> open.add(saved.recipe()));
         Set<String> used = new HashSet<>();
+        for (BookContents.Saved saved : contents.saved()) {
+            if (!saved.recipe().equals(RecipeRef.NONE)) {
+                open.add(saved.recipe());
+                continue;
+            }
+            String part = Ingredient.of(key(saved, saved.stack(registries))).id();
+            if (opened.containsKey(part) && used.add(part)) {
+                open.add(opened.get(part));
+            }
+        }
         while (!open.isEmpty()) {
             RecipeEntry entry = index.find(open.poll());
             CraftRecipe recipe = entry == null ? null : index.core(entry);

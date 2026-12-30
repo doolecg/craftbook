@@ -323,7 +323,8 @@ public final class ClientDrive {
                     .filter(entry -> !entry.ref().recipe().getPath().equals("piston")).toList()));
         });
         click(213, 253);
-        then(1, () -> check(chosen() == null, "Back went to an item without a recipe"));
+        // It can still be gathered.
+        then(1, () -> check(chosen() != null && chosen().getItem().toString().endsWith("piston"), "Back went to " + chosen()));
         then(3, () -> current(before));
         escape();
     }
@@ -379,6 +380,12 @@ public final class ClientDrive {
         type("Beacon");
         click(488, 74);
         add("beacon", 2);
+        // Neither has a recipe, and the barrier is not in the creative menu either.
+        add("barrier", 3);
+        add("elytra", 1);
+        then(5, () -> command("give @a elytra"));
+        then(10, () -> {
+        });
         then(1, () -> check(contents().active() == 1 && contents().list().name().equals("Beacon"), "the second list is " + contents()));
         point(375, 24);
         picture("14-second-list");

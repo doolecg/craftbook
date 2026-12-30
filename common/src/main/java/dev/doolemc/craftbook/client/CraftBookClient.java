@@ -121,7 +121,7 @@ public final class CraftBookClient {
             }
             view.totals().stream().filter(row -> news.gathered().contains(row.line()))
                     .forEach(row -> minecraft.getToasts().addToast(GatheredToast.item(row.shown().now(), row.shown().name())));
-            view.saved().stream().filter(row -> news.made().contains(row.goal()))
+            view.saved().stream().filter(row -> !row.gather() && news.made().contains(row.goal()))
                     .forEach(row -> minecraft.getToasts().addToast(GatheredToast.item(row.stack(), row.stack().getHoverName())));
         }
     }

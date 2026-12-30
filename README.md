@@ -99,7 +99,7 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 | Click a tab on the right | Shows that list. **+** makes a new one. |
 | **Set active** | Puts this list on your screen. |
 | Shift and right-click a tab on the right | Deletes that list. |
-| Click an item or an ingredient | Shows its recipe. |
+| Click an item or an ingredient | Shows its recipe, if it has one. |
 | `-` and `+` | One less or one more. With Shift a whole stack. |
 | `-` at 1 | Takes the item off the list. |
 | Click a line under Total | Breaks it down, or joins it again. |
@@ -113,12 +113,12 @@ Everyone can read a book on a lectern. Only the book in your hand can be changed
 
 - Amounts go up to 99999. A book holds up to 7 lists of up to 100 items each.
 - Search works like in the creative menu, tags such as `#planks` included. `@create` shows everything of a mod.
-- The tabs only show things that have a recipe.
+- Every item of the game and of your other mods is in the book. One without a recipe goes on the list as something to gather, and gets its tick when you carry enough of it.
 - A tick stays until the list asks for more of that item. Ticks are yours alone: they are kept on your computer and not in the book, so other people who read it do not see them.
 - The count is of what you carry: hotbar, inventory, armour and off hand. Chests, backpacks and other bags are not counted.
 - A part that is made several at a time, such as planks, is rounded up to whole crafts, once for everything on the list together.
 - Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing recipes are shown. Brewing is not, because the game does not pass those recipes on.
-- A machine from another mod appears with what it makes. What goes in is not known, so it can be looked at, but not added to the list.
+- A machine from another mod appears with what it makes. What goes in is not known, so what it makes goes on the list as something to gather.
 - Recipes without a fixed result, such as dyed shulker boxes and suspicious stew, are not shown.
 - Slots of Curios and Trinkets are looked at, and the bags of mods that let other mods see what is inside. Tested with Sophisticated Backpacks and Traveler's Backpack. A bag inside a bag is looked at too, a third one inside that is not.
 - If you carry several books, the one in your off hand counts first, then the one in your main hand, then the rest.
@@ -148,7 +148,7 @@ You can also edit `config/doolemc_craftbook.json` and restart the game. A file t
 | 26.1.2 | Yes | Yes | 25 | `port/26.1.2` |
 | 1.21.1 | Yes | Yes | 21 | `port/1.21.1` |
 
-This branch is for 1.21.1. Every version has the same features. In 1.21.1 the game itself knows less about some recipes: those without a fixed result, such as dyed shulker boxes and suspicious stew, are not in the book, and a machine from another mod only shows what it makes.
+This branch is for 1.21.1. Every version has the same features. In 1.21.1 the game itself knows less about some recipes: those without a fixed result, such as dyed shulker boxes and suspicious stew, are not in the book, so those items are on the list as something to gather, and a machine from another mod only shows what it makes.
 
 Fabric needs loader 0.18.4 or newer and Fabric API 0.116.2 or newer.
 
